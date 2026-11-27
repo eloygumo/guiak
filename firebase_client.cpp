@@ -4,6 +4,8 @@
 #include "audio_manager.h"
 #include "power_manager.h"
 #include "component_detector.h"
+#include "proximity_tracker.h"
+#include "ble_beacon.h"
 #include "utils.h"
 
 #if defined(ESP32)
@@ -17,16 +19,18 @@
 #include <WiFi.h>
 #endif
 #include <time.h>
+#include <math.h>
+#include <ctype.h>
 
 static unsigned long lastSyncCheck = 0;
 static unsigned long lastCommandCheck = 0;
 const unsigned long SYNC_INTERVAL_MS    = 30000; // Sincronizar config cada 30s
-const unsigned long COMMAND_INTERVAL_MS = 5000;  // Comprobar ordenes cada 5s
+const unsigned long COMMAND_INTERVAL_MS = 5000;  // Comprobar órdenes cada 5s
 
-// Filtro anti-spam de presencia (evita saturar la red si el estudiante se queda quieto delante)
+// Filtro anti-spam de presencia por estudiante
 static String lastPresenceStudent = "";
 static unsigned long lastPresenceTime = 0;
-const unsigned long PRESENCE_COOLDOWN_MS = 15000; // 15 segundos entre actualizaciones del mismo alumno
+const unsigned long PRESENCE_COOLDOWN_MS = 10000; // 10 segundos mínimo entre envíos del mismo alumno
 
 // ── COLA CIRCULAR OFFLINE ──────────────────────
 static QueuedEvent offlineQueue[OFFLINE_QUEUE_SIZE];
@@ -34,13 +38,27 @@ static int queueHead  = 0;
 static int queueTail  = 0;
 static int queueCount = 0;
 
+static unsigned long getCurrentEpochSec() {
+#if defined(ARDUINO_UNOR4_WIFI)
+  unsigned long epoch = WiFi.getTime();
+  if (epoch > 1000000UL) return epoch;
+  return millis() / 1000UL;
+#else
+  time_t now = 0;
+  time(&now);
+  return (now > 1000000) ? (unsigned long)now : (millis() / 1000UL);
+#endif
+}
+
 static void enqueueOfflineLog(const String& tag, const String& msg, uint8_t level) {
   if (queueCount >= OFFLINE_QUEUE_SIZE) {
     queueTail = (queueTail + 1) % OFFLINE_QUEUE_SIZE;
     queueCount--;
   }
   strncpy(offlineQueue[queueHead].tag, tag.c_str(), sizeof(offlineQueue[queueHead].tag) - 1);
+  offlineQueue[queueHead].tag[sizeof(offlineQueue[queueHead].tag) - 1] = '\0';
   strncpy(offlineQueue[queueHead].msg, msg.c_str(), sizeof(offlineQueue[queueHead].msg) - 1);
+  offlineQueue[queueHead].msg[sizeof(offlineQueue[queueHead].msg) - 1] = '\0';
   offlineQueue[queueHead].level = level;
   offlineQueue[queueHead].timestamp = millis() / 1000;
 
@@ -48,6 +66,7 @@ static void enqueueOfflineLog(const String& tag, const String& msg, uint8_t leve
   queueCount++;
 }
 
+#if defined(ESP32)
 static String buildUrl(const String& path) {
   String host = String(nodeConfig.firebaseHost);
   host.trim();
@@ -61,6 +80,57 @@ static String buildUrl(const String& path) {
     url += "?auth=" + String(nodeConfig.firebaseAuth);
   }
   return url;
+}
+#endif
+
+static String extractJsonStr(const String& src, const String& key) {
+  int idx = src.indexOf("\"" + key + "\":");
+  if (idx == -1) return "";
+  int colon = src.indexOf(':', idx + key.length() + 1);
+  if (colon == -1) return "";
+  int start = colon + 1;
+  while (start < (int)src.length() && src[start] == ' ') start++;
+  if (start >= (int)src.length() || src[start] != '"') return "";
+  start++;
+  int end = src.indexOf('"', start);
+  if (end == -1) return "";
+  return src.substring(start, end);
+}
+
+static int extractJsonInt(const String& src, const String& key, int fallback = -1) {
+  int idx = src.indexOf("\"" + key + "\":");
+  if (idx == -1) return fallback;
+  int start = idx + key.length() + 3;
+  while (start < (int)src.length() && (src[start] == ' ' || src[start] == ':')) start++;
+  if (start >= (int)src.length()) return fallback;
+  int end = start;
+  if (src[end] == '-') end++;
+  while (end < (int)src.length() && isdigit(src[end])) end++;
+  if (end == start) return fallback;
+  return src.substring(start, end).toInt();
+}
+
+static float extractJsonFloat(const String& src, const String& key, float fallback = -1.0f) {
+  int idx = src.indexOf("\"" + key + "\":");
+  if (idx == -1) return fallback;
+  int start = idx + key.length() + 3;
+  while (start < (int)src.length() && (src[start] == ' ' || src[start] == ':')) start++;
+  if (start >= (int)src.length()) return fallback;
+  int end = start;
+  if (src[end] == '-') end++;
+  while (end < (int)src.length() && (isdigit(src[end]) || src[end] == '.')) end++;
+  if (end == start) return fallback;
+  return src.substring(start, end).toFloat();
+}
+
+static int extractJsonBool(const String& src, const String& key) {
+  int idx = src.indexOf("\"" + key + "\":");
+  if (idx == -1) return -1;
+  int start = idx + key.length() + 3;
+  while (start < (int)src.length() && (src[start] == ' ' || src[start] == ':')) start++;
+  if (src.substring(start, start + 4) == "true") return 1;
+  if (src.substring(start, start + 5) == "false") return 0;
+  return -1;
 }
 
 // Envía peticiones HTTPS a Firebase REST API (Soporta ESP32 y Arduino UNO R4 WiFi)
@@ -115,7 +185,7 @@ static int sendFirebaseRequest(const String& method, const String& path, const S
   client.println(" HTTP/1.1");
   client.print("Host: ");
   client.println(host);
-  client.println("User-Agent: Guiak-Node/1.0");
+  client.println("User-Agent: Guiak-Node/3.5");
   client.println("Connection: close");
   client.println("Content-Type: application/json");
   if (payload.length() > 0) {
@@ -151,8 +221,11 @@ static int sendFirebaseRequest(const String& method, const String& path, const S
 
   if (responseOut) {
     *responseOut = "";
-    while (client.available()) {
-      *responseOut += (char)client.read();
+    unsigned long readStart = millis();
+    while ((client.connected() || client.available()) && (millis() - readStart < 2000)) {
+      while (client.available()) {
+        *responseOut += (char)client.read();
+      }
     }
   }
 
@@ -160,6 +233,7 @@ static int sendFirebaseRequest(const String& method, const String& path, const S
   return statusCode;
 
 #else
+  (void)method; (void)path; (void)payload; (void)responseOut;
   return -1;
 #endif
 }
@@ -193,7 +267,11 @@ void firebasePushLog(const String& tag, const String& message, uint8_t level) {
   sendFirebaseRequest("POST", "/nodes/" + String(nodeConfig.roomCode) + "/logs", payload);
 }
 
-void firebaseRecordStudentPresence(const String& studentId, const String& method, int rssi) {
+void firebaseRecordStudentPresence(const String& studentId,
+                                   const String& method,
+                                   int rssi,
+                                   float distanceMeters,
+                                   bool inClass) {
   if (!nodeConfig.firebaseEnabled) return;
 
   String cleanId = studentId;
@@ -203,25 +281,28 @@ void firebaseRecordStudentPresence(const String& studentId, const String& method
   cleanId.replace(".", "_");
   if (cleanId.length() == 0) return;
 
-  // Evitar sobrecarga en Firebase si el móvil o tarjeta sigue cerca de la puerta
   if (cleanId == lastPresenceStudent && (millis() - lastPresenceTime < PRESENCE_COOLDOWN_MS)) {
     return;
   }
   lastPresenceStudent = cleanId;
   lastPresenceTime = millis();
 
-  time_t now = 0;
-  time(&now);
-  unsigned long timestamp = (now > 1000000) ? (unsigned long)now : (millis() / 1000);
+  unsigned long timestamp = getCurrentEpochSec();
 
-  addLog("PRESENCIA", "Estudiante detectado [" + method + "]: " + cleanId + " en " + String(nodeConfig.roomCode), LOG_INFO);
+  addLog("PRESENCIA",
+         "Alumna detectada [" + method + "]: " + cleanId +
+         " en " + String(nodeConfig.roomCode) +
+         " (~" + String(distanceMeters, 1) + " m, RSSI " + String(rssi) + ")",
+         LOG_INFO);
 
   if (WiFi.status() != WL_CONNECTED) {
-    enqueueOfflineLog("PRESENCE", cleanId + "|" + method + "|" + String(nodeConfig.roomCode), LOG_INFO);
+    enqueueOfflineLog("PRESENCE",
+                      cleanId + "|" + method + "|" + String(nodeConfig.roomCode) + "|" + String(distanceMeters, 1) + "m",
+                      LOG_INFO);
     return;
   }
 
-  // 1. Actualizar ficha del estudiante: /students/{cleanId}/lastSeen.json
+  // 1. Actualizar ficha global de la estudiante: /students/{cleanId}/lastSeen.json
   String studentPath = "/students/" + cleanId + "/lastSeen";
   String studentPayload = "{";
   studentPayload += "\"studentId\":\"" + cleanId + "\",";
@@ -229,6 +310,8 @@ void firebaseRecordStudentPresence(const String& studentId, const String& method
   studentPayload += "\"roomName\":\"" + String(nodeConfig.roomName) + "\",";
   studentPayload += "\"floor\":" + String(nodeConfig.floor) + ",";
   studentPayload += "\"building\":\"" + String(nodeConfig.building) + "\",";
+  studentPayload += "\"inClass\":" + String(inClass ? "true" : "false") + ",";
+  studentPayload += "\"distanceMeters\":" + String(distanceMeters, 1) + ",";
   studentPayload += "\"timestamp\":" + String(timestamp) + ",";
   studentPayload += "\"method\":\"" + method + "\",";
   studentPayload += "\"rssi\":" + String(rssi);
@@ -239,6 +322,8 @@ void firebaseRecordStudentPresence(const String& studentId, const String& method
   String roomPath = "/nodes/" + String(nodeConfig.roomCode) + "/presence/" + cleanId;
   String roomPayload = "{";
   roomPayload += "\"studentId\":\"" + cleanId + "\",";
+  roomPayload += "\"inClass\":" + String(inClass ? "true" : "false") + ",";
+  roomPayload += "\"distanceMeters\":" + String(distanceMeters, 1) + ",";
   roomPayload += "\"timestamp\":" + String(timestamp) + ",";
   roomPayload += "\"method\":\"" + method + "\",";
   roomPayload += "\"rssi\":" + String(rssi);
@@ -246,7 +331,61 @@ void firebaseRecordStudentPresence(const String& studentId, const String& method
   sendFirebaseRequest("PATCH", roomPath, roomPayload);
 
   // 3. Registrar el evento en el histórico del aula
-  firebasePushLog("PRESENCIA", "Estudiante " + cleanId + " registrado mediante " + method, LOG_INFO);
+  firebasePushLog("PRESENCIA",
+                  cleanId + " en clase (" + method + ", ~" + String(distanceMeters, 1) + " m)",
+                  LOG_INFO);
+}
+
+void firebaseRecordStudentExit(const String& studentId, const String& method) {
+  if (!nodeConfig.firebaseEnabled) return;
+
+  String cleanId = studentId;
+  cleanId.trim();
+  cleanId.replace(" ", "_");
+  cleanId.replace("/", "_");
+  cleanId.replace(".", "_");
+  if (cleanId.length() == 0) return;
+
+  unsigned long timestamp = getCurrentEpochSec();
+
+  if (WiFi.status() != WL_CONNECTED) {
+    enqueueOfflineLog("EXIT", cleanId + "|" + method + "|" + String(nodeConfig.roomCode), LOG_INFO);
+    return;
+  }
+
+  String roomPath = "/nodes/" + String(nodeConfig.roomCode) + "/presence/" + cleanId;
+  String roomPayload = "{";
+  roomPayload += "\"inClass\":false,";
+  roomPayload += "\"leftAt\":" + String(timestamp);
+  roomPayload += "}";
+  sendFirebaseRequest("PATCH", roomPath, roomPayload);
+
+  firebasePushLog("SALIDA", cleanId + " salio del aula " + String(nodeConfig.roomCode), LOG_INFO);
+}
+
+void firebasePushAssistanceAlert(const String& source) {
+  if (!nodeConfig.firebaseEnabled) return;
+
+  unsigned long timestamp = getCurrentEpochSec();
+  addLog("SOS", "SOLICITUD DE ASISTENCIA en " + String(nodeConfig.roomName) + " (" + source + ")", LOG_WARN);
+
+  if (WiFi.status() != WL_CONNECTED) {
+    enqueueOfflineLog("SOS", "Asistencia solicitada via " + source, LOG_WARN);
+    return;
+  }
+
+  String alertPath = "/alerts/" + String(nodeConfig.roomCode);
+  String payload = "{";
+  payload += "\"active\":true,";
+  payload += "\"roomCode\":\"" + String(nodeConfig.roomCode) + "\",";
+  payload += "\"roomName\":\"" + String(nodeConfig.roomName) + "\",";
+  payload += "\"floor\":" + String(nodeConfig.floor) + ",";
+  payload += "\"source\":\"" + source + "\",";
+  payload += "\"timestamp\":" + String(timestamp);
+  payload += "}";
+
+  sendFirebaseRequest("PATCH", alertPath, payload);
+  firebasePushLog("SOS", "Asistencia solicitada (" + source + ")", LOG_WARN);
 }
 
 void firebaseFlushOfflineQueue() {
@@ -271,12 +410,19 @@ void firebaseUpdateStatus() {
 
   String payload = "{";
   payload += "\"online\":true,";
+  payload += "\"fwVersion\":\"" + String(FW_VERSION) + "\",";
   payload += "\"roomName\":\"" + String(nodeConfig.roomName) + "\",";
+  payload += "\"roomType\":" + String(nodeConfig.roomType) + ",";
   payload += "\"floor\":" + String(nodeConfig.floor) + ",";
   payload += "\"battery\":" + String(batteryPercent) + ",";
   payload += "\"mv\":" + String(batteryMillivolts) + ",";
   payload += "\"rssi\":" + String(WiFi.RSSI()) + ",";
+  payload += "\"studentsInClass\":" + String(proximityGetInClassCount()) + ",";
+  payload += "\"presenceMaxMeters\":" + String(nodeConfig.presenceMaxMeters, 1) + ",";
+  payload += "\"autoScan\":" + String(nodeConfig.autoProximityScan ? "true" : "false") + ",";
+  payload += "\"guidanceActive\":" + String(isGuidanceBeaconActive() ? "true" : "false") + ",";
   payload += "\"lockdown\":" + String(lockdownMode ? "true" : "false") + ",";
+  payload += "\"evacuation\":" + String(evacuationMode ? "true" : "false") + ",";
   payload += "\"componentsOk\":" + String(rep.allCriticalOk ? "true" : "false") + ",";
   payload += "\"rfidOk\":" + String(rep.rfidOk ? "true" : "false") + ",";
   payload += "\"uptime\":" + String(millis() / 1000);
@@ -288,58 +434,117 @@ void firebaseUpdateStatus() {
 void firebaseSyncConfig() {
   if (!nodeConfig.firebaseEnabled || WiFi.status() != WL_CONNECTED) return;
 
+  bool changed = false;
+  bool infoChanged = false;
+
   String json;
   int code = sendFirebaseRequest("GET", "/nodes/" + String(nodeConfig.roomCode) + "/config", "", &json);
-  if (code == 200) {
-    if (json.length() > 5 && json != "null") {
-      auto extractStr = [](const String& src, const String& key) -> String {
-        int idx = src.indexOf("\"" + key + "\":");
-        if (idx == -1) return "";
-        int start = src.indexOf("\"", idx + key.length() + 2) + 1;
-        int end = src.indexOf("\"", start);
-        if (start <= 0 || end == -1) return "";
-        return src.substring(start, end);
-      };
+  if (code == 200 && json.length() > 5 && json != "null") {
+    String newName   = extractJsonStr(json, "roomName");
+    String newBld    = extractJsonStr(json, "building");
+    String newHint   = extractJsonStr(json, "doorHint");
+    String newNote   = extractJsonStr(json, "accessNote");
+    String newPrefix = extractJsonStr(json, "studentPrefix");
+    String newTags   = extractJsonStr(json, "trackedTags");
 
-      auto extractInt = [](const String& src, const String& key) -> int {
-        int idx = src.indexOf("\"" + key + "\":");
-        if (idx == -1) return -1;
-        int start = idx + key.length() + 2;
-        while (start < src.length() && (src[start] == ' ' || src[start] == ':')) start++;
-        int end = start;
-        while (end < src.length() && isdigit(src[end])) end++;
-        return src.substring(start, end).toInt();
-      };
+    int newFloor    = extractJsonInt(json, "floor", -1);
+    int newVol      = extractJsonInt(json, "volume", -1);
+    int newRoomType = extractJsonInt(json, "roomType", -1);
+    int newConfSec  = extractJsonInt(json, "presenceConfirmSec", -1);
+    int newExitSec  = extractJsonInt(json, "presenceExitSec", -1);
 
-      String newName = extractStr(json, "roomName");
-      String newBld  = extractStr(json, "building");
-      int newFloor   = extractInt(json, "floor");
-      int newVol     = extractInt(json, "volume");
+    float newMaxM   = extractJsonFloat(json, "presenceMaxMeters", -1.0f);
+    float newPathN  = extractJsonFloat(json, "pathLossN", -1.0f);
 
-      bool changed = false;
-      if (newName.length() > 0 && String(nodeConfig.roomName) != newName) {
-        newName.toCharArray(nodeConfig.roomName, sizeof(nodeConfig.roomName));
-        changed = true;
-      }
-      if (newBld.length() > 0 && String(nodeConfig.building) != newBld) {
-        newBld.toCharArray(nodeConfig.building, sizeof(nodeConfig.building));
-        changed = true;
-      }
-      if (newFloor >= 0 && nodeConfig.floor != newFloor) {
-        nodeConfig.floor = newFloor;
-        changed = true;
-      }
-      if (newVol >= 0 && newVol <= 100 && nodeConfig.volume != newVol) {
-        nodeConfig.volume = newVol;
-        changed = true;
-      }
+    int bBraille    = extractJsonBool(json, "hasBraille");
+    int bAutoScan   = extractJsonBool(json, "autoScan");
+    int bAnnEntry   = extractJsonBool(json, "announceEntry");
 
-      if (changed) {
-        dbSaveConfig();
-        addLog("FIREBASE", "Configuracion remota adaptada con exito", LOG_INFO);
-        firebasePushLog("CONFIG", "Nodo adaptado a nueva configuracion remota");
-      }
+    if (newName.length() > 0 && String(nodeConfig.roomName) != newName) {
+      newName.toCharArray(nodeConfig.roomName, sizeof(nodeConfig.roomName));
+      changed = true; infoChanged = true;
     }
+    if (newBld.length() > 0 && String(nodeConfig.building) != newBld) {
+      newBld.toCharArray(nodeConfig.building, sizeof(nodeConfig.building));
+      changed = true;
+    }
+    if (newHint.length() > 0 && String(nodeConfig.doorHint) != newHint) {
+      newHint.toCharArray(nodeConfig.doorHint, sizeof(nodeConfig.doorHint));
+      changed = true; infoChanged = true;
+    }
+    if (newNote.length() > 0 && String(nodeConfig.accessNote) != newNote) {
+      newNote.toCharArray(nodeConfig.accessNote, sizeof(nodeConfig.accessNote));
+      changed = true; infoChanged = true;
+    }
+    if (newPrefix.length() > 0 && String(nodeConfig.studentNamePrefix) != newPrefix) {
+      newPrefix.toCharArray(nodeConfig.studentNamePrefix, sizeof(nodeConfig.studentNamePrefix));
+      changed = true;
+    }
+    if (newTags.length() > 0 && String(nodeConfig.trackedTags) != newTags) {
+      newTags.toCharArray(nodeConfig.trackedTags, sizeof(nodeConfig.trackedTags));
+      changed = true;
+    }
+    if (newFloor >= 0 && nodeConfig.floor != (uint16_t)newFloor) {
+      nodeConfig.floor = (uint16_t)newFloor;
+      changed = true; infoChanged = true;
+    }
+    if (newVol >= 0 && newVol <= 100 && nodeConfig.volume != (uint8_t)newVol) {
+      nodeConfig.volume = (uint8_t)newVol;
+      changed = true;
+    }
+    if (newRoomType >= 0 && newRoomType <= ROOM_TYPE_EXIT && nodeConfig.roomType != (uint8_t)newRoomType) {
+      nodeConfig.roomType = (uint8_t)newRoomType;
+      changed = true; infoChanged = true;
+    }
+    if (newConfSec >= 0 && newConfSec <= 30 && nodeConfig.presenceConfirmSec != (uint8_t)newConfSec) {
+      nodeConfig.presenceConfirmSec = (uint8_t)newConfSec;
+      changed = true;
+    }
+    if (newExitSec >= 10 && newExitSec <= 600 && nodeConfig.presenceExitSec != (uint16_t)newExitSec) {
+      nodeConfig.presenceExitSec = (uint16_t)newExitSec;
+      changed = true;
+    }
+    if (newMaxM >= 2.0f && newMaxM <= 30.0f && fabsf(nodeConfig.presenceMaxMeters - newMaxM) > 0.05f) {
+      nodeConfig.presenceMaxMeters = newMaxM;
+      changed = true; infoChanged = true;
+    }
+    if (newPathN >= 1.5f && newPathN <= 4.5f && fabsf(nodeConfig.pathLossExponent - newPathN) > 0.05f) {
+      nodeConfig.pathLossExponent = newPathN;
+      changed = true;
+    }
+    if (bBraille != -1 && nodeConfig.hasBraille != (bBraille == 1)) {
+      nodeConfig.hasBraille = (bBraille == 1);
+      changed = true;
+    }
+    if (bAutoScan != -1 && nodeConfig.autoProximityScan != (bAutoScan == 1)) {
+      nodeConfig.autoProximityScan = (bAutoScan == 1);
+      changed = true;
+    }
+    if (bAnnEntry != -1 && nodeConfig.announceEntrySound != (bAnnEntry == 1)) {
+      nodeConfig.announceEntrySound = (bAnnEntry == 1);
+      changed = true;
+    }
+  }
+
+  // Sincronización opcional de lista global de pulseras/llaveros BLE del centro: /config/trackedTags
+  String globalTags;
+  int globalCode = sendFirebaseRequest("GET", "/config/trackedTags", "", &globalTags);
+  if (globalCode == 200) {
+    globalTags.trim();
+    globalTags.replace("\"", "");
+    if (globalTags.length() > 3 && globalTags != "null" && String(nodeConfig.trackedTags) != globalTags) {
+      globalTags.toCharArray(nodeConfig.trackedTags, sizeof(nodeConfig.trackedTags));
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    dbSaveConfig();
+    if (infoChanged) {
+      bleRefreshInfoCharacteristic();
+    }
+    addLog("FIREBASE", "Configuracion remota de accesibilidad/proximidad aplicada", LOG_INFO);
+    firebasePushLog("CONFIG", "Nodo adaptado a nueva configuracion remota");
   }
 }
 
@@ -358,6 +563,19 @@ void firebaseCheckCommands() {
       if (cmd == "trigger_sound" || cmd == "sound") {
         playAcousticBeacon();
         firebasePushLog("COMANDO", "Baliza acustica ejecutada por orden remota");
+      } else if (cmd == "guide_start") {
+        startGuidanceBeacon(20);
+        firebasePushLog("COMANDO", "Farol acustico de guia continua iniciado (20s)");
+      } else if (cmd == "guide_stop") {
+        stopGuidanceBeacon();
+        firebasePushLog("COMANDO", "Farol acustico detenido");
+      } else if (cmd == "evac_on") {
+        evacuationMode = true;
+        firebasePushLog("EVACUACION", "Modo evacuacion accesible ACTIVADO", LOG_WARN);
+      } else if (cmd == "evac_off") {
+        evacuationMode = false;
+        playSuccessChime();
+        firebasePushLog("EVACUACION", "Modo evacuacion DESACTIVADO", LOG_INFO);
       } else if (cmd == "lockdown_on") {
         lockdownMode = true;
         playWarningChime();
@@ -400,13 +618,13 @@ void firebaseLoop() {
     firebaseFlushOfflineQueue();
   }
 
-  // 2. Comprobar ordenes remotas cada 5s
+  // 2. Comprobar órdenes remotas cada 5s
   if (millis() - lastCommandCheck > COMMAND_INTERVAL_MS) {
     lastCommandCheck = millis();
     firebaseCheckCommands();
   }
 
-  // 3. Comprobar actualizacion de configuracion y estado cada 30s
+  // 3. Comprobar actualización de configuración y estado cada 30s
   if (millis() - lastSyncCheck > SYNC_INTERVAL_MS) {
     lastSyncCheck = millis();
     firebaseSyncConfig();

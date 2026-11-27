@@ -7,10 +7,6 @@
 #include "utils.h"
 #include "firebase_client.h"
 
-#if !defined(ARDUINO_UNOR4_WIFI)
-#include <BLEDevice.h>
-#endif
-
 // Estructura interna para notas de la melodía
 struct NoteDef {
   uint16_t freq;
@@ -75,13 +71,12 @@ ComponentReport runComponentSelfTest() {
 
   addLog("DIAGNOSTICO", "Iniciando autotest de componentes de hardware (POST)...");
 
-  // 1. Verificación del lector RFID MFRC522 (consulta de registros vía SPI)
+  // 1. Verificación del lector RFID MFRC522 (opcional: la detección principal es BLE manos libres)
   report.rfidOk = checkRFIDConnected();
   if (report.rfidOk) {
-    addLog("DIAGNOSTICO", " -> [OK] Lector RFID MFRC522 activo en bus SPI.");
+    addLog("DIAGNOSTICO", " -> [OK] Lector RFID MFRC522 opcional activo en bus SPI.");
   } else {
-    addLog("DIAGNOSTICO", " -> [AUSENTE] Lector RFID MFRC522 no responde o desconectado.", LOG_WARN);
-    report.missingSummary += "[Lector RFID no detectado] ";
+    addLog("DIAGNOSTICO", " -> [INFO] Sin lector RFID (modo manos libres BLE activo).");
   }
 
   // 2. Verificación del sensor ADC de Batería
@@ -126,9 +121,9 @@ ComponentReport runComponentSelfTest() {
     report.missingSummary += "[Sin actuador acústico (Alerta por LEDs)] ";
   }
 
-  // Criterio de hardware completo:
-  // Es 100% completo si RFID, BLE y algún canal de sonido están presentes
-  report.allCriticalOk = report.rfidOk && report.bleOk && (report.buzzerOk || report.audioSpeakerOk);
+  // Criterio de hardware crítico (manos libres):
+  // BLE operativo y al menos un canal acústico (buzzer o altavoz). RFID es opcional.
+  report.allCriticalOk = report.bleOk && (report.buzzerOk || report.audioSpeakerOk);
 
   if (report.allCriticalOk) {
     addLog("DIAGNOSTICO", "TODOS LOS COMPONENTES DETECTADOS. Estado: COMPLETO Y SALUDABLE.");
@@ -293,9 +288,9 @@ void adaptSystemToAvailableHardware(const ComponentReport& report) {
 
   // 4. Adaptación de BLE
   if (!report.bleOk) {
-    addLog("SISTEMA", " * Bluetooth BLE: DESACTIVADO. Portal Wi-Fi y servidor web operativos.");
+    addLog("SISTEMA", " * Bluetooth BLE: DESACTIVADO. Sincronizacion Wi-Fi/Firebase operativa.");
   } else {
-    addLog("SISTEMA", " * Bluetooth BLE: ACTIVO (Servicio SONA y Baliza iBeacon).");
+    addLog("SISTEMA", " * Bluetooth BLE: ACTIVO (Servicio Guiak 0xFD00 + Proximidad Manos Libres).");
   }
 
   addLog("SISTEMA", ">>> SISTEMA TOTALMENTE ESTABLE Y OPERATIVO EN MODO RESILIENTE <<<");
