@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guiak Setup • Configurador Web Serial Multi-Nodo</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #1C1C1E;
+      --surface: #2C2C2E;
+      --border: #2C2C2E;
+      --text: #FFFFFF;
+      --muted: #9CA3AF;
+      --gold: #FFD700;
+      --cyan: #00E5FF;
+      --green: #00FF66;
+      --red: #FF453A;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 18px 60px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 0.3px;
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--green); }
+    .dot.warn { background: var(--gold); }
+    .dot.err { background: var(--red); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #D1D5DB;
+      margin: 12px 0 5px;
+    }
+    input, select {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid #3A3A3C;
+      background: #111113;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--cyan);
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .row > * { flex: 1; min-width: 140px; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      font-size: 14px;
+      color: #E5E7EB;
+    }
+    .check-row input { width: auto; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 11px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--gold); color: #000; }
+    .btn-cyan { background: var(--cyan); color: #000; }
+    .btn-green { background: var(--green); color: #000; }
+    .btn-ghost {
+      background: var(--surface);
+      color: #FFF;
+      border: 1px solid #3F3F46;
+    }
+    .btn-danger {
+      background: #2C1616;
+      color: #FCA5A5;
+      border: 1px solid var(--red);
+    }
+    .alert {
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-top: 12px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert.warn { background: #2A2208; border: 1px solid var(--gold); color: #FDE68A; }
+    .alert.ok { background: #0B2616; border: 1px solid var(--green); color: #A7F3D0; }
+    .alert.err { background: #2B1111; border: 1px solid var(--red); color: #FECACA; }
+
+    .kv {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .kv-item {
+      background: #111113;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .kv-label { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .kv-val { font-size: 14px; font-weight: 700; margin-top: 3px; word-break: break-all; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .tag-mine { background: var(--green); color: #000; }
+    .tag-other { background: var(--surface); color: var(--cyan); }
+    .tag-conflict { background: var(--red); color: #FFF; }
+
+    pre.console {
+      background: #0A0A0C;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      height: 220px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #D1D5DB;
+      margin: 10px 0 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .progress-wrap {
+      display: none;
+      margin-top: 12px;
+      background: #111113;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .progress-wrap.show { display: block; }
+    .progress-track {
+      height: 10px;
+      background: #2C2C2E;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width 0.12s linear;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>GUIAK • Web Serial Setup</h1>
+        <p class="subtitle">Configura múltiples Arduinos / ESP32-S3 compartiendo un mismo Firebase sin colisiones ni instalar software.</p>
+      </div>
+      <div class="badge" id="usbBadge">
+        <span class="dot" id="usbDot"></span>
+        <span id="usbStatusText">Sin conectar</span>
+      </div>
+    </header>
+
+    <div class="alert err" id="noWebSerialAlert">
+      Tu navegador no soporta <b>Web Serial API</b>. Abre esta página en <b>Google Chrome, Edge o Brave</b> (en Windows, Linux o macOS).
+    </div>
+
+    <!-- PASO 0: FLASHEAR FIRMWARE EN 1 CLIC (SIN ARDUINO IDE) -->
+    <section class="card" style="border-color: var(--cyan);">
+      <h2>
+        <span>0. Instalar firmware Guiak en el Arduino (sin Arduino IDE)</span>
+        <span class="mono" style="font-size:12px;color:var(--green)">v3.5.0 • UNO R4 WiFi</span>
+      </h2>
+      <p class="subtitle" style="margin-top:0;margin-bottom:14px;">
+        ¿Placa nueva o vacía? Flashea el firmware oficial directamente desde el navegador por USB Web Serial
+        (protocolo BOSSA / SAM-BA nativo, sin compilar ni instalar programas).
+      </p>
+      <div class="row" style="align-items:center;">
+        <button class="btn-cyan" id="btnFlashOfficial" style="flex:1 1 240px;">
+          Instalar Firmware Guiak (UNO R4 WiFi)
+        </button>
+        <label for="customBinInput" class="btn-ghost" style="margin:0;flex:0 0 auto;text-align:center;padding:12px 14px;border-radius:11px;cursor:pointer;font-size:13px;font-weight:800;">
+          Flashear .bin propio
+        </label>
+        <input id="customBinInput" type="file" accept=".bin" style="display:none;" />
+      </div>
+
+      <div class="progress-wrap" id="flashProgressWrap">
+        <div class="row" style="justify-content:space-between;font-size:13px;font-weight:700;">
+          <span id="flashProgressLabel">Preparando flasheo...</span>
+          <span class="mono" id="flashProgressPct" style="flex:0 0 auto;text-align:right;color:var(--green);">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-bar" id="flashProgressBar"></div>
+        </div>
+      </div>
+
+      <div class="alert" id="flashAlert"></div>
+    </section>
+
+    <!-- PASO 1: CONEXION USB -->
+    <section class="card">
+      <h2>
+        <span>1. Conectar placa por USB</span>
+        <span class="mono" style="font-size:12px;color:var(--muted)" id="boardMeta">115200 baud</span>
+      </h2>
+      <div class="row" style="justify-content:flex-start;">
+        <button class="btn-primary" id="btnConnect" style="flex:0 0 auto;">Conectar Arduino / ESP32</button>
+        <button class="btn-ghost" id="btnPing" disabled style="flex:0 0 auto;">Leer estado</button>
+        <button class="btn-danger" id="btnDisconnect" disabled style="flex:0 0 auto;">Desconectar</button>
+      </div>
+
+      <div class="kv" id="deviceInfo" style="display:none;">
+        <div class="kv-item"><div class="kv-label">Placa</div><div class="kv-val" id="infoBoard">-</div></div>
+        <div class="kv-item"><div class="kv-label">ID Hardware Único (MAC)</div><div class="kv-val mono" id="infoDeviceId">-</div></div>
+        <div class="kv-item"><div class="kv-label">Clave Firebase Actual</div><div class="kv-val mono" id="infoNodeKey">-</div></div>
+        <div class="kv-item"><div class="kv-label">Wi-Fi / IP</div><div class="kv-val mono" id="infoWifi">-</div></div>
+      </div>
+      <div class="alert warn" id="collisionBanner"></div>
+    </section>
+
+    <div class="grid">
+      <!-- PASO 2: FIREBASE COMPARTIDO -->
+      <section class="card" style="margin-bottom:0;">
+        <h2>2. Firebase compartido del centro</h2>
+        <label for="fbHost">URL de Firebase Realtime Database</label>
+        <input id="fbHost" type="url" placeholder="https://tu-proyecto-default-rtdb.europe-west1.firebasedatabase.app" />
+
+        <label for="fbAuth">Auth Secret / Token (opcional)</label>
+        <input id="fbAuth" type="password" placeholder="Dejar vacío o escribir nuevo token" />
+
+        <div class="check-row">
+          <input id="fbEnabled" type="checkbox" checked />
+          <span>Activar sincronización con Firebase en esta placa</span>
+        </div>
+
+        <div class="row" style="margin-top:14px;">
+          <button class="btn-cyan" id="btnCheckFb">Probar Firebase y ver nodos</button>
+          <button class="btn-ghost" id="btnCopyRules">Copiar database.rules.json</button>
+        </div>
+
+        <div class="alert" id="fbAlert"></div>
+      </section>
+
+      <!-- PASO 3: WI-FI Y AULA DE ESTA PLACA -->
+      <section class="card" style="margin-bottom:0;">
+        <h2>3. Wi-Fi e identidad de esta puerta</h2>
+        <div class="row">
+          <div>
+            <label for="wifiSsid">Wi-Fi SSID</label>
+            <input id="wifiSsid" type="text" placeholder="Ej: WiFi-Instituto" />
+          </div>
+          <div>
+            <label for="wifiPass">Contraseña Wi-Fi</label>
+            <input id="wifiPass" type="password" placeholder="(vacío = mantener actual)" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="roomCode">Código único de aula / puerta</label>
+            <input id="roomCode" type="text" value="104" placeholder="104, 105, bano-p1..." />
+          </div>
+          <div>
+            <label for="floor">Planta</label>
+            <input id="floor" type="number" min="0" max="99" value="1" />
+          </div>
+        </div>
+
+        <label for="roomName">Nombre visible / locución del aula</label>
+        <input id="roomName" type="text" value="Aula 104 - Informatica" />
+
+        <div class="row">
+          <div>
+            <label for="building">Edificio</label>
+            <input id="building" type="text" value="Edificio Principal" />
+          </div>
+          <div>
+            <label for="roomType">Tipo de espacio</label>
+            <select id="roomType">
+              <option value="0">0 - Aula estándar</option>
+              <option value="1">1 - Baño accesible</option>
+              <option value="2">2 - Escaleras / Ascensor</option>
+              <option value="3">3 - Secretaría / Conserjería</option>
+              <option value="4">4 - Salida de emergencia</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="doorLat">Latitud GPS (guiado a distancia)</label>
+            <input id="doorLat" type="text" placeholder="Ej: 41.387397" />
+          </div>
+          <div>
+            <label for="doorLng">Longitud GPS</label>
+            <input id="doorLng" type="text" placeholder="Ej: 2.168568" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button type="button" class="btn-ghost" id="btnCaptureGps" style="font-size:13px;padding:9px 12px;color:var(--cyan);">
+            Capturar coordenadas GPS actuales
+          </button>
+        </div>
+
+        <div class="check-row" style="justify-content:space-between;flex-wrap:wrap;">
+          <label style="display:inline-flex;align-items:center;gap:10px;margin:0;cursor:pointer;font-weight:600;color:#E5E7EB;">
+            <input id="wifiSched" type="checkbox" />
+            <span>Respetar horario escolar Wi-Fi (06:30 – 20:30)</span>
+          </label>
+          <button type="button" id="btnSchedInfo" class="btn-ghost" style="flex:0 0 auto;padding:4px 10px;font-size:12px;border-radius:8px;color:var(--cyan);">
+            Más información
+          </button>
+        </div>
+
+        <div class="alert" id="schedInfoBox" style="background:#111827;border:1px solid var(--cyan);color:#E5E7EB;margin-top:8px;">
+          <b>¿Cómo funciona el horario escolar?</b><br />
+          Al activar esta opción, la placa <b>ahorra 10 horas y 30 minutos de encendido Wi-Fi al día</b>:
+          solo mantiene el Wi-Fi encendido de <b>06:30 a 20:30</b> y lo apaga automáticamente durante la noche
+          (de <b>20:30 a 06:30</b>) cuando el centro está cerrado para reducir consumo y alargar la batería.<br />
+          <span style="color:var(--muted);">Consejo: déjalo desactivado si estás haciendo pruebas fuera de ese horario (por la noche).</span>
+        </div>
+
+        <div class="alert warn" id="roomConflictAlert"></div>
+      </section>
+    </div>
+
+    <!-- ACCION PRINCIPAL -->
+    <section class="card">
+      <h2>4. Aplicar configuración automática</h2>
+      <p class="subtitle" style="margin-top:0;margin-bottom:14px;">
+        Guarda todo en la memoria EEPROM/NVS de la placa conectada y crea automáticamente su rama aislada
+        <span class="mono">/nodes/&lt;roomCode&gt;</span> y la cabecera compartida <span class="mono">/school</span> sin tocar ningún otro Arduino.
+      </p>
+      <div class="row">
+        <button class="btn-green" id="btnProvision" disabled>Guardar en placa + inicializar Firebase</button>
+        <button class="btn-ghost" id="btnInitFbOnly">Solo inicializar estructura en Firebase</button>
+        <button class="btn-ghost" id="btnReboot" disabled style="flex:0 0 auto;">Reiniciar placa</button>
+      </div>
+      <div class="alert" id="provisionAlert"></div>
+    </section>
+
+    <!-- NODOS EN EL MISMO FIREBASE -->
+    <section class="card" id="nodesCard" style="display:none;">
+      <h2>
+        <span>Arduinos activos en este Firebase</span>
+        <span class="mono" style="font-size:12px;color:var(--cyan)" id="nodesCount">0 nodos</span>
+      </h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Clave / Aula</th>
+            <th>Nombre</th>
+            <th>ID Hardware (MAC)</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="nodesTbody"></tbody>
+      </table>
+    </section>
+
+    <!-- CONSOLA SERIE EN VIVO -->
+    <section class="card">
+      <h2>
+        <span>Consola USB en directo</span>
+        <button class="btn-ghost" id="btnClearLog" style="padding:6px 10px;font-size:12px;">Limpiar</button>
+      </h2>
+      <pre class="console" id="serialLog">Conecta una placa Guiak por USB para ver los logs en tiempo real...</pre>
+    </section>
+  </div>
+
+  <script>
+    const RULES_JSON = JSON.stringify({
+      rules: {
+        school: { ".read": true, ".write": true },
+        config: { ".read": true, ".write": true },
+        nodes: {
+          ".read": true,
+          "$roomCode": {
+            ".read": true,
+            ".write": true
+          }
+        },
+        students: {
+          ".read": true,
+          "$studentId": {
+            ".read": true,
+            ".write": true
+          }
+        },
+        alerts: {
+          ".read": true,
+          "$roomCode": {
+            ".read": true,
+            ".write": true
+          }
+        }
+      }
+    }, null, 2);
+
+    let port = null;
+    let reader = null;
+    let writer = null;
+    let keepReading = false;
+    let currentDevice = null;
+    let firebaseNodesMap = {};
+    let pendingWaiters = [];
+
+    const $ = (id) => document.getElementById(id);
+
+    if (!("serial" in navigator)) {
+      $("noWebSerialAlert").classList.add("show");
+      $("btnConnect").disabled = true;
+      $("btnFlashOfficial").disabled = true;
+    }
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    const hex8 = (n) => (n >>> 0).toString(16).toUpperCase().padStart(8, "0");
+
+    /**
+     * Cliente SAM-BA / BOSSA sobre Web Serial para Arduino UNO R4 WiFi (RA4M1).
+     * Replica exactamente: bossac -U -e -w firmware.bin -R (páginas de 4096 bytes).
+     */
+    class WebBossaFlasher {
+      constructor(port, logFn, progressFn) {
+        this.port = port;
+        this.log = logFn;
+        this.onProgress = progressFn;
+        this.reader = null;
+        this.writer = null;
+        this.rxBuf = new Uint8Array(0);
+      }
+
+      appendRx(chunk) {
+        const next = new Uint8Array(this.rxBuf.length + chunk.length);
+        next.set(this.rxBuf, 0);
+        next.set(chunk, this.rxBuf.length);
+        this.rxBuf = next;
+      }
+
+      async readExact(count, timeoutMs = 4000) {
+        const deadline = Date.now() + timeoutMs;
+        while (this.rxBuf.length < count) {
+          const remaining = deadline - Date.now();
+          if (remaining <= 0) throw new Error(`Timeout SAM-BA esperando ${count} bytes (recibidos: ${this.rxBuf.length})`);
+          const res = await Promise.race([
+            this.reader.read(),
+            sleep(remaining).then(() => ({ timeout: true }))
+          ]);
+          if (res && res.timeout) throw new Error(`Timeout SAM-BA esperando ${count} bytes`);
+          if (res.done) throw new Error("Puerto USB cerrado inesperadamente durante el flasheo");
+          if (res.value && res.value.length) this.appendRx(res.value);
+        }
+        const out = this.rxBuf.slice(0, count);
+        this.rxBuf = this.rxBuf.slice(count);
+        return out;
+      }
+
+      async readUntilCrlf(timeoutMs = 3000) {
+        const deadline = Date.now() + timeoutMs;
+        while (true) {
+          for (let i = 0; i < this.rxBuf.length - 1; i++) {
+            if (this.rxBuf[i] === 0x0a && this.rxBuf[i + 1] === 0x0d) {
+              const out = this.rxBuf.slice(0, i);
+              this.rxBuf = this.rxBuf.slice(i + 2);
+              return new TextDecoder().decode(out);
+            }
+          }
+          const remaining = deadline - Date.now();
+          if (remaining <= 0) throw new Error("Timeout esperando respuesta del bootloader SAM-BA");
+          const res = await Promise.race([
+            this.reader.read(),
+            sleep(remaining).then(() => ({ timeout: true }))
+          ]);
+          if (res && res.timeout) throw new Error("Timeout esperando respuesta del bootloader SAM-BA");
+          if (res.done) throw new Error("Puerto USB cerrado durante lectura SAM-BA");
+          if (res.value && res.value.length) this.appendRx(res.value);
+        }
+      }
+
+      async writeAscii(str) {
+        await this.writer.write(new TextEncoder().encode(str));
+      }
+
+      async expectAck(letter, timeoutMs = 6000) {
+        const bytes = await this.readExact(3, timeoutMs);
+        if (bytes[0] !== letter.charCodeAt(0) || bytes[1] !== 0x0a || bytes[2] !== 0x0d) {
+          throw new Error(`ACK SAM-BA inesperado para '${letter}': [${Array.from(bytes).join(",")}]`);
+        }
+      }
+
+      async openBootloader() {
+        this.onProgress(3, "Entrando en modo bootloader (toque 1200 bps)...");
+        this.log("[FLASH] Enviando toque a 1200 bps para reiniciar en bootloader SAM-BA...");
+        try {
+          await this.port.open({ baudRate: 1200 });
+          await sleep(180);
+          await this.port.close();
+        } catch (e) {
+          this.log("[FLASH] Aviso en toque 1200 bps: " + e.message);
+          try { await this.port.close(); } catch (_) {}
+        }
+
+        await sleep(1100);
+        this.onProgress(8, "Conectando al bootloader SAM-BA (230400 baud)...");
+        await this.port.open({ baudRate: 230400, bufferSize: 16384 });
+        this.writer = this.port.writable.getWriter();
+        this.reader = this.port.readable.getReader();
+        this.rxBuf = new Uint8Array(0);
+
+        let version = "";
+        let synced = false;
+        for (let attempt = 1; attempt <= 4; attempt++) {
+          try {
+            this.rxBuf = new Uint8Array(0);
+            await this.writeAscii("N#");
+            await this.readExact(2, 1200);
+            await this.writeAscii("V#");
+            version = await this.readUntilCrlf(1500);
+            synced = true;
+            break;
+          } catch (e) {
+            this.log(`[FLASH] Reintento sincronización SAM-BA (${attempt}/4)...`);
+            await sleep(450);
+          }
+        }
+        if (!synced) {
+          throw new Error("El Arduino no respondió al bootloader SAM-BA. Prueba a pulsar DOS VECES rápido el botón RESET de la placa y vuelve a intentarlo.");
+        }
+        this.log("[FLASH] Bootloader conectado: " + version.trim());
+        return version.trim();
+      }
+
+      async flashBinary(firmwareBytes) {
+        await this.openBootloader();
+
+        // 1. Borrar flash del sketch (no borra la EEPROM de datos)
+        this.onProgress(14, "Borrando memoria flash del programa...");
+        this.log("[FLASH] Borrando flash (X00000000#)...");
+        await this.writeAscii("X00000000#");
+        await this.expectAck("X", 8000);
+        this.log("[FLASH] Flash borrada correctamente.");
+
+        // 2. Escribir en páginas de 4096 bytes (0x1000) — exacto a bossac NullFlash UNO R4
+        const PAGE_SIZE = 4096;
+        const totalPages = Math.ceil(firmwareBytes.length / PAGE_SIZE);
+        this.log(`[FLASH] Escribiendo ${firmwareBytes.length} bytes (${totalPages} páginas de 4 KB)...`);
+
+        for (let page = 0; page < totalPages; page++) {
+          const offset = page * PAGE_SIZE;
+          const rawChunk = firmwareBytes.slice(offset, Math.min(offset + PAGE_SIZE, firmwareBytes.length));
+
+          // Alinear último bloque a múltiplo de 64 bytes con 0xFF (granularidad segura RA4M1)
+          const alignedLen = Math.ceil(rawChunk.length / 64) * 64;
+          const chunk = new Uint8Array(alignedLen);
+          chunk.fill(0xff);
+          chunk.set(rawChunk, 0);
+
+          // S00000000,<len># + datos binarios a RAM temporal
+          await this.writeAscii(`S00000000,${hex8(chunk.length)}#`);
+          const SUB_CHUNK = 512;
+          for (let i = 0; i < chunk.length; i += SUB_CHUNK) {
+            await this.writer.write(chunk.slice(i, Math.min(i + SUB_CHUNK, chunk.length)));
+          }
+
+          // Y00000000,0# -> selecciona buffer origen en RAM
+          await this.writeAscii("Y00000000,0#");
+          await this.expectAck("Y", 5000);
+
+          // Y<dst>,<len># -> graba buffer en flash
+          await this.writeAscii(`Y${hex8(offset)},${hex8(chunk.length)}#`);
+          await this.expectAck("Y", 8000);
+
+          const pct = 15 + Math.round(((page + 1) / totalPages) * 80);
+          this.onProgress(pct, `Escribiendo página ${page + 1} / ${totalPages}...`);
+        }
+
+        // 3. Reiniciar placa para arrancar el nuevo firmware
+        this.onProgress(98, "Reiniciando Arduino con el firmware Guiak...");
+        this.log("[FLASH] Enviando reinicio (K#)...");
+        try {
+          await this.writeAscii("K#");
+          await sleep(250);
+        } catch (_) {}
+
+        await this.closeCleanly();
+        this.onProgress(100, "¡Firmware instalado correctamente!");
+        this.log("[FLASH] ¡Flasheo completado al 100%!");
+      }
+
+      async closeCleanly() {
+        try { if (this.reader) await this.reader.cancel(); } catch (_) {}
+        try { if (this.reader) this.reader.releaseLock(); } catch (_) {}
+        try { if (this.writer) this.writer.releaseLock(); } catch (_) {}
+        try { await this.port.close(); } catch (_) {}
+        this.reader = null;
+        this.writer = null;
+      }
+    }
+
+    function setFlashProgress(pct, label) {
+      $("flashProgressWrap").classList.add("show");
+      $("flashProgressBar").style.width = pct + "%";
+      $("flashProgressPct").textContent = pct + "%";
+      $("flashProgressLabel").textContent = label;
+    }
+
+    async function runFirmwareFlash(firmwareBytes, sourceLabel) {
+      hideAlert("flashAlert");
+      $("btnFlashOfficial").disabled = true;
+      $("btnConnect").disabled = true;
+      $("btnProvision").disabled = true;
+
+      let targetPort = port;
+      const wasConnected = !!port;
+      if (wasConnected) {
+        appendLog("[FLASH] Cerrando consola serie activa para entrar en bootloader...");
+        await disconnectCurrentPort(false);
+      }
+
+      try {
+        if (!targetPort) {
+          targetPort = await navigator.serial.requestPort();
+        }
+        $("serialLog").textContent = `[FLASH] Iniciando instalación de ${sourceLabel} (${firmwareBytes.length} bytes)...`;
+        const flasher = new WebBossaFlasher(targetPort, appendLog, setFlashProgress);
+        await flasher.flashBinary(firmwareBytes);
+
+        showAlert("flashAlert", "ok",
+          `<b>¡Firmware Guiak instalado con éxito!</b> (${firmwareBytes.length} bytes). Reconectando consola USB para que puedas configurar Wi-Fi, Firebase y aula...`);
+
+        // Esperar a que arranque el Arduino y reconectar automáticamente la consola Web Serial
+        await sleep(1800);
+        await connectToPort(targetPort);
+      } catch (e) {
+        appendLog("[FLASH] ERROR: " + e.message);
+        showAlert("flashAlert", "err", `Error al flashear: <b>${e.message}</b>`);
+      } finally {
+        $("btnFlashOfficial").disabled = false;
+        if (!port) $("btnConnect").disabled = false;
+      }
+    }
+
+    $("btnFlashOfficial").onclick = async () => {
+      try {
+        setFlashProgress(1, "Descargando firmware oficial guiak_unor4wifi.bin...");
+        const res = await fetch("./firmware/guiak_unor4wifi.bin?v=" + Date.now());
+        if (!res.ok) throw new Error(`No se encontró firmware/guiak_unor4wifi.bin (HTTP ${res.status})`);
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        await runFirmwareFlash(bytes, "guiak_unor4wifi.bin (v3.5.0)");
+      } catch (e) {
+        showAlert("flashAlert", "err", e.message);
+      }
+    };
+
+    $("customBinInput").onchange = async (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      ev.target.value = "";
+      if (!file) return;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      await runFirmwareFlash(bytes, file.name);
+    };
+
+    function appendLog(line) {
+      const box = $("serialLog");
+      box.textContent += (box.textContent ? "\n" : "") + line;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function showAlert(id, type, html) {
+      const el = $(id);
+      el.className = "alert show " + type;
+      el.innerHTML = html;
+    }
+
+    function hideAlert(id) {
+      $(id).className = "alert";
+    }
+
+    function cleanFbBaseUrl(raw) {
+      let u = (raw || "").trim();
+      if (!u) return "";
+      if (!u.startsWith("http://") && !u.startsWith("https://")) u = "https://" + u;
+      while (u.endsWith("/")) u = u.slice(0, -1);
+      return u;
+    }
+
+    function fbUrl(path) {
+      const base = cleanFbBaseUrl($("fbHost").value);
+      const auth = $("fbAuth").value.trim();
+      return base + path + ".json" + (auth ? ("?auth=" + encodeURIComponent(auth)) : "");
+    }
+
+    async function sendLine(cmd) {
+      if (!writer) throw new Error("Placa no conectada por USB");
+      const data = new TextEncoder().encode(cmd + "\n");
+      await writer.write(data);
+      appendLog(">> " + cmd.replace(/(GUIAK_SET_WIFI\|[^|]+\|)[^|]+/, "$1******").replace(/(GUIAK_SET_FIREBASE\|[^|]+\|)[^|]+/, "$1******"));
+    }
+
+    function waitForPrefix(prefix, timeoutMs = 6000) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          pendingWaiters = pendingWaiters.filter(w => w !== waiter);
+          reject(new Error("Tiempo agotado esperando " + prefix));
+        }, timeoutMs);
+        const waiter = { prefix, resolve: (val) => { clearTimeout(timer); resolve(val); } };
+        pendingWaiters.push(waiter);
+      });
+    }
+
+    function handleIncomingLine(line) {
+      if (!line) return;
+      appendLog(line);
+
+      for (let i = pendingWaiters.length - 1; i >= 0; i--) {
+        if (line.startsWith(pendingWaiters[i].prefix)) {
+          const w = pendingWaiters.splice(i, 1)[0];
+          w.resolve(line.slice(w.prefix.length));
+        }
+      }
+
+      if (line.startsWith("GUIAK_PONG|")) {
+        try {
+          const info = JSON.parse(line.slice("GUIAK_PONG|".length));
+          currentDevice = info;
+          renderDeviceInfo(info);
+          checkRoomCollision();
+        } catch (e) {
+          console.error("Error parseando GUIAK_PONG", e);
+        }
+      }
+    }
+
+    function renderDeviceInfo(info) {
+      $("deviceInfo").style.display = "grid";
+      $("infoBoard").textContent = `${info.board} (v${info.fw})`;
+      $("infoDeviceId").textContent = info.deviceId || "-";
+      $("infoNodeKey").textContent = "/nodes/" + (info.nodeKey || info.roomCode);
+      $("infoWifi").textContent = info.wifiConnected
+        ? `${info.wifiSSID} (${info.ip}, ${info.rssi} dBm)`
+        : `${info.wifiSSID || "(vacío)"} (desconectado)`;
+
+      if (info.collisionFallback) {
+        showAlert("collisionBanner", "warn",
+          `Esta placa activó aislamiento automático en <b class="mono">/nodes/${info.nodeKey}</b> porque otra placa ya usaba <b>${info.roomCode}</b>. Asigna un código de aula único abajo para fijarlo.`);
+      } else {
+        hideAlert("collisionBanner");
+      }
+
+      if (!$("fbHost").value && info.firebaseHost) $("fbHost").value = info.firebaseHost;
+      if (!$("wifiSsid").value && info.wifiSSID) $("wifiSsid").value = info.wifiSSID;
+      if (info.roomCode) $("roomCode").value = info.roomCode;
+      if (info.roomName) $("roomName").value = info.roomName;
+      if (info.floor !== undefined) $("floor").value = info.floor;
+      if (info.building) $("building").value = info.building;
+      if (info.roomType !== undefined) $("roomType").value = String(info.roomType);
+      if (info.hasCoords && info.lat !== undefined && info.lng !== undefined) {
+        $("doorLat").value = Number(info.lat).toFixed(6);
+        $("doorLng").value = Number(info.lng).toFixed(6);
+      }
+      $("wifiSched").checked = !!info.wifiScheduleEnabled;
+      $("fbEnabled").checked = info.firebaseEnabled !== false;
+    }
+
+    async function readLoop() {
+      const decoder = new TextDecoder();
+      let buffer = "";
+      try {
+        while (keepReading && reader) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) {
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop() || "";
+            for (const l of lines) handleIncomingLine(l.trim());
+          }
+        }
+      } catch (e) {
+        if (keepReading) appendLog("[USB] Lectura detenida: " + e.message);
+      }
+    }
+
+    async function connectToPort(selectedPort) {
+      port = selectedPort;
+      await port.open({ baudRate: 115200 });
+      writer = port.writable.getWriter();
+      reader = port.readable.getReader();
+      keepReading = true;
+      readLoop();
+
+      $("usbDot").className = "dot ok";
+      $("usbStatusText").textContent = "Conectado por USB";
+      $("btnConnect").disabled = true;
+      $("btnDisconnect").disabled = false;
+      $("btnPing").disabled = false;
+      $("btnProvision").disabled = false;
+      $("btnReboot").disabled = false;
+      appendLog("[USB] Puerto abierto a 115200 baud. Consultando placa...");
+
+      setTimeout(() => sendLine("GUIAK_PING").catch(() => {}), 450);
+    }
+
+    async function disconnectCurrentPort(logMsg = true) {
+      keepReading = false;
+      try { if (reader) await reader.cancel(); } catch (_) {}
+      try { if (reader) reader.releaseLock(); } catch (_) {}
+      try { if (writer) writer.releaseLock(); } catch (_) {}
+      try { if (port) await port.close(); } catch (_) {}
+      port = reader = writer = null;
+      currentDevice = null;
+
+      $("usbDot").className = "dot";
+      $("usbStatusText").textContent = "Sin conectar";
+      $("btnConnect").disabled = false;
+      $("btnDisconnect").disabled = true;
+      $("btnPing").disabled = true;
+      $("btnProvision").disabled = true;
+      $("btnReboot").disabled = true;
+      if (logMsg) appendLog("[USB] Desconectado.");
+    }
+
+    $("btnConnect").onclick = async () => {
+      try {
+        const selectedPort = await navigator.serial.requestPort();
+        $("serialLog").textContent = "";
+        await connectToPort(selectedPort);
+      } catch (e) {
+        appendLog("[USB] Error al conectar: " + e.message);
+      }
+    };
+
+    $("btnDisconnect").onclick = () => disconnectCurrentPort(true);
+
+    $("btnPing").onclick = () => sendLine("GUIAK_PING").catch(e => appendLog(e.message));
+    $("btnClearLog").onclick = () => { $("serialLog").textContent = ""; };
+    $("btnSchedInfo").onclick = () => {
+      const box = $("schedInfoBox");
+      const open = box.classList.toggle("show");
+      $("btnSchedInfo").textContent = open ? "Ocultar información" : "Más información";
+    };
+
+    $("btnCaptureGps").onclick = () => {
+      if (!("geolocation" in navigator)) {
+        showAlert("provisionAlert", "err", "Este navegador no soporta Geolocalización.");
+        return;
+      }
+      $("btnCaptureGps").textContent = "Obteniendo GPS...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          $("doorLat").value = pos.coords.latitude.toFixed(6);
+          $("doorLng").value = pos.coords.longitude.toFixed(6);
+          $("btnCaptureGps").textContent = "Capturar coordenadas GPS actuales";
+          showAlert("provisionAlert", "ok",
+            `Coordenadas capturadas: <b class="mono">${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}</b> (±${Math.round(pos.coords.accuracy)} m).`);
+        },
+        (err) => {
+          $("btnCaptureGps").textContent = "Capturar coordenadas GPS actuales";
+          showAlert("provisionAlert", "warn", "No se pudo obtener GPS del navegador (" + err.message + "). Puedes escribir latitud/longitud manualmente o capturarlas desde la app Android.");
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    };
+
+    $("btnCopyRules").onclick = async () => {
+      await navigator.clipboard.writeText(RULES_JSON);
+      showAlert("fbAlert", "ok", "Reglas <b>database.rules.json</b> copiadas al portapapeles. Pégalas en Firebase Console → Realtime Database → Reglas.");
+    };
+
+    function sanitizeKey(k) {
+      return (k || "").trim().replace(/[\s/.#$\[\]]+/g, "_");
+    }
+
+    function checkRoomCollision() {
+      const wanted = sanitizeKey($("roomCode").value);
+      const existing = firebaseNodesMap[wanted];
+      const existingOwner = existing?.config?.deviceId || existing?.status?.deviceId || "";
+      const myId = currentDevice?.deviceId || "";
+
+      if (wanted && existing && existingOwner && myId && existingOwner !== myId) {
+        showAlert("roomConflictAlert", "warn",
+          `¡Atención! El aula <b class="mono">${wanted}</b> ya pertenece a otra placa (<span class="mono">${existingOwner}</span>). Cambia el código de aula (ej. <b>${wanted}_2</b> o el número real de esta puerta) para que los dos Arduinos no se pisen.`);
+        return true;
+      }
+      hideAlert("roomConflictAlert");
+      return false;
+    }
+
+    $("roomCode").addEventListener("input", checkRoomCollision);
+
+    function renderFirebaseNodesTable(nodes) {
+      firebaseNodesMap = nodes || {};
+      const keys = Object.keys(firebaseNodesMap);
+      $("nodesCard").style.display = "block";
+      $("nodesCount").textContent = keys.length + (keys.length === 1 ? " nodo" : " nodos");
+      const tbody = $("nodesTbody");
+      tbody.innerHTML = "";
+
+      if (keys.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted)">Base de datos vacía. Pulsa "Inicializar estructura" o "Guardar en placa" para registrar el primer Arduino.</td></tr>`;
+        return;
+      }
+
+      const myId = currentDevice?.deviceId || "";
+      for (const key of keys) {
+        const node = firebaseNodesMap[key] || {};
+        const cfg = node.config || {};
+        const st = node.status || {};
+        const devId = cfg.deviceId || st.deviceId || "(sin ID)";
+        const isMine = myId && devId === myId;
+        const badge = isMine
+          ? `<span class="tag tag-mine">ESTA PLACA</span>`
+          : `<span class="tag tag-other">OTRO ARDUINO</span>`;
+        const hasCoords = !!(cfg.hasCoords || (cfg.lat && cfg.lng));
+        const coordText = hasCoords ? `<br><span style="color:var(--muted);font-size:11px;">GPS: ${Number(cfg.lat).toFixed(5)}, ${Number(cfg.lng).toFixed(5)}</span>` : "";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="mono"><b>${key}</b></td>
+          <td>${cfg.roomName || st.roomName || "-"}${coordText}</td>
+          <td class="mono">${devId} ${badge}</td>
+          <td>${st.online ? `Online (${st.rssi ?? "?"} dBm)` : "Sin heartbeat"}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+      checkRoomCollision();
+    }
+
+    async function fetchFirebaseNodes() {
+      const base = cleanFbBaseUrl($("fbHost").value);
+      if (!base) {
+        showAlert("fbAlert", "err", "Introduce primero la URL de Firebase Realtime Database.");
+        return null;
+      }
+      try {
+        const res = await fetch(fbUrl("/nodes"));
+        if (!res.ok) {
+          if (res.status === 401) {
+            showAlert("fbAlert", "warn",
+              `Firebase devolvió <b>HTTP 401</b> al listar <span class="mono">/nodes</span>. Los nodos individuales sí pueden haberse creado, pero falta <b>".read": true</b> en el padre <span class="mono">nodes</span>. Pulsa <b>Copiar database.rules.json</b> y publícalo en Firebase Console → Reglas.`);
+          } else {
+            showAlert("fbAlert", "err",
+              `Firebase devolvió <b>HTTP ${res.status}</b>. Revisa que la URL sea exacta (incluyendo <span class="mono">.europe-west1.firebasedatabase.app</span> si está en Europa) y las reglas de acceso.`);
+          }
+          return null;
+        }
+        const data = await res.json();
+        renderFirebaseNodesTable(data || {});
+        showAlert("fbAlert", "ok",
+          `Conexión verificada (<b>HTTP 200 OK</b>). Se encontraron <b>${Object.keys(data || {}).length}</b> nodos en este Firebase.`);
+        return data || {};
+      } catch (e) {
+        showAlert("fbAlert", "err", "Error de red al contactar Firebase: " + e.message);
+        return null;
+      }
+    }
+
+    $("btnCheckFb").onclick = fetchFirebaseNodes;
+
+    async function initFirebaseStructureFromBrowser() {
+      const base = cleanFbBaseUrl($("fbHost").value);
+      if (!base) throw new Error("Falta la URL de Firebase.");
+      const key = sanitizeKey($("roomCode").value) || "104";
+
+      // 1. Cabecera compartida /school (PATCH aditivo, nunca borra otros Arduinos)
+      const rSchool = await fetch(fbUrl("/school"), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          info: { ecosystem: "Guiak", building: $("building").value.trim() || "Edificio Principal" },
+          mode: { lockdown: false, evacuation: false }
+        })
+      });
+      if (!rSchool.ok) throw new Error("Firebase rechazó /school (HTTP " + rSchool.status + ")");
+
+      // 2. Nodo exclusivo de esta puerta (/nodes/{key})
+      const latVal = parseFloat($("doorLat").value.trim().replace(",", "."));
+      const lngVal = parseFloat($("doorLng").value.trim().replace(",", "."));
+      const validCoords = Number.isFinite(latVal) && Number.isFinite(lngVal) &&
+        latVal >= -90 && latVal <= 90 && lngVal >= -180 && lngVal <= 180 &&
+        (Math.abs(latVal) > 0.0001 || Math.abs(lngVal) > 0.0001);
+
+      const nodeCfg = {
+        deviceId: currentDevice?.deviceId || "",
+        roomCode: key,
+        roomName: $("roomName").value.trim() || ("Aula " + key),
+        floor: Number($("floor").value || 1),
+        building: $("building").value.trim() || "Edificio Principal",
+        roomType: Number($("roomType").value || 0),
+        volume: 80,
+        presenceMaxMeters: 10.0,
+        presenceConfirmSec: 4,
+        presenceExitSec: 45,
+        pathLossN: 2.4,
+        autoScan: true,
+        hasBraille: false,
+        hasCoords: validCoords,
+        ...(validCoords ? { lat: latVal, lng: lngVal } : {})
+      };
+      const rNode = await fetch(fbUrl(`/nodes/${key}`), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          config: nodeCfg,
+          command: "idle"
+        })
+      });
+      if (!rNode.ok) throw new Error("Firebase rechazó /nodes/" + key + " (HTTP " + rNode.status + ")");
+
+      await fetchFirebaseNodes();
+      return key;
+    }
+
+    $("btnInitFbOnly").onclick = async () => {
+      try {
+        const key = await initFirebaseStructureFromBrowser();
+        showAlert("provisionAlert", "ok",
+          `Estructura inicializada en Firebase de forma segura: <b class="mono">/school</b> y <b class="mono">/nodes/${key}</b> (sin alterar otros Arduinos).`);
+      } catch (e) {
+        showAlert("provisionAlert", "err", e.message);
+      }
+    };
+
+    $("btnProvision").onclick = async () => {
+      hideAlert("provisionAlert");
+      try {
+        if (checkRoomCollision()) {
+          if (!confirm("Otra placa ya usa ese código de aula. ¿Seguro que quieres continuar? (El Arduino se aislará automáticamente con su MAC si hay conflicto).")) {
+            return;
+          }
+        }
+
+        const roomCode = sanitizeKey($("roomCode").value) || "104";
+        const roomName = $("roomName").value.trim().replaceAll("|", " ") || ("Aula " + roomCode);
+        const floor = Number($("floor").value || 1);
+        const building = $("building").value.trim().replaceAll("|", " ") || "Edificio Principal";
+        const roomType = Number($("roomType").value || 0);
+
+        const fbHost = cleanFbBaseUrl($("fbHost").value).replaceAll("|", "");
+        const fbAuthRaw = $("fbAuth").value.trim().replaceAll("|", "");
+        const fbAuth = fbAuthRaw.length > 0 ? fbAuthRaw : "__KEEP__";
+        const fbEnabled = $("fbEnabled").checked ? "1" : "0";
+
+        const ssid = $("wifiSsid").value.trim().replaceAll("|", "");
+        const passRaw = $("wifiPass").value.replaceAll("|", "");
+        const pass = passRaw.length > 0 ? passRaw : "__KEEP__";
+        const sched = $("wifiSched").checked ? "1" : "0";
+
+        // 1. Configurar aula en la placa
+        const pRoom = waitForPrefix("GUIAK_OK|ROOM", 10000);
+        await sendLine(`GUIAK_SET_ROOM|${roomCode}|${roomName}|${floor}|${building}|${roomType}`);
+        await pRoom;
+
+        // 1b. Configurar coordenadas GPS en la placa (si se indicaron)
+        const latVal = parseFloat($("doorLat").value.trim().replace(",", "."));
+        const lngVal = parseFloat($("doorLng").value.trim().replace(",", "."));
+        if (Number.isFinite(latVal) && Number.isFinite(lngVal)) {
+          const pCoords = waitForPrefix("GUIAK_OK|COORDS", 10000);
+          await sendLine(`GUIAK_SET_COORDS|${latVal.toFixed(7)}|${lngVal.toFixed(7)}`);
+          await pCoords;
+        }
+
+        // 2. Configurar Firebase en la placa
+        if (fbHost) {
+          const pFb = waitForPrefix("GUIAK_OK|FIREBASE", 10000);
+          await sendLine(`GUIAK_SET_FIREBASE|${fbHost}|${fbAuth}|${fbEnabled}`);
+          await pFb;
+        }
+
+        // 3. Configurar Wi-Fi en la placa (si se indicó SSID)
+        if (ssid) {
+          const pWifi = waitForPrefix("GUIAK_OK|WIFI", 15000);
+          await sendLine(`GUIAK_SET_WIFI|${ssid}|${pass}|${sched}`);
+          await pWifi;
+        }
+
+        // 4. Pedir a la placa que haga auto-bootstrap en Firebase
+        let bootInfo = null;
+        if (fbHost && fbEnabled === "1") {
+          const pBoot = waitForPrefix("GUIAK_BOOTSTRAP_RESULT|", 20000);
+          await sendLine("GUIAK_BOOTSTRAP");
+          const raw = await pBoot;
+          bootInfo = JSON.parse(raw);
+          await fetchFirebaseNodes();
+        }
+
+        await sendLine("GUIAK_PING");
+
+        if (bootInfo && bootInfo.httpCode === 200) {
+          showAlert("provisionAlert", "ok",
+            `¡Placa configurada y sincronizada! Nodo activo en <b class="mono">/nodes/${bootInfo.nodeKey}</b> (HTTP 200).` +
+            (bootInfo.collisionFallback ? " <i>(Se aplicó sufijo MAC anti-colisión automáticamente)</i>." : ""));
+        } else if (bootInfo) {
+          showAlert("provisionAlert", "warn",
+            `Configuración guardada en la placa, pero Firebase respondió <b>HTTP ${bootInfo.httpCode}</b>. Revisa la URL o reglas de Realtime Database.`);
+        } else {
+          showAlert("provisionAlert", "ok", "Configuración guardada en la memoria EEPROM/NVS de la placa.");
+        }
+      } catch (e) {
+        showAlert("provisionAlert", "err", "Error durante el aprovisionamiento: " + e.message);
+      }
+    };
+
+    $("btnReboot").onclick = async () => {
+      try {
+        await sendLine("GUIAK_REBOOT");
+        showAlert("provisionAlert", "ok", "Reiniciando placa...");
+      } catch (e) {
+        showAlert("provisionAlert", "err", e.message);
+      }
+    };
+  </script>
+</body>
+</html>

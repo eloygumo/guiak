@@ -1,11 +1,37 @@
 #include "database.h"
 #include <string.h>
 
+#if __has_include("secrets.h")
+#include "secrets.h"
+#endif
+
+#ifndef SECRET_CONFIG_REV
+#define SECRET_CONFIG_REV 0
+#endif
+#ifndef SECRET_WIFI_SSID
+#define SECRET_WIFI_SSID "Guiak-WiFi"
+#endif
+#ifndef SECRET_WIFI_PASSWORD
+#define SECRET_WIFI_PASSWORD ""
+#endif
+#ifndef SECRET_WIFI_SCHEDULE_ENABLED
+#define SECRET_WIFI_SCHEDULE_ENABLED true
+#endif
+#ifndef SECRET_FIREBASE_HOST
+#define SECRET_FIREBASE_HOST "https://guiak-default-rtdb.firebaseio.com"
+#endif
+#ifndef SECRET_FIREBASE_AUTH
+#define SECRET_FIREBASE_AUTH ""
+#endif
+
 #if defined(ESP32)
 #include <Preferences.h>
 static Preferences prefs;
 #define NVS_NAMESPACE "guiak_node"
-#elif defined(ARDUINO_UNOR4_WIFI) || __has_include(<EEPROM.h>)
+#elif defined(ARDUINO_UNOR4_WIFI)
+#include <EEPROM.h>
+#define USE_EEPROM_STORAGE 1
+#elif __has_include(<EEPROM.h>)
 #include <EEPROM.h>
 #define USE_EEPROM_STORAGE 1
 #endif
@@ -31,16 +57,16 @@ static void populateDefaultConfig() {
   nodeConfig.measuredPower = BEACON_MEASURED_POWER;
   nodeConfig.volume = 80;
   nodeConfig.advIntervalMs = DEFAULT_ADV_INTERVAL_MS;
-  setSafeStr(nodeConfig.wifiSSID, sizeof(nodeConfig.wifiSSID), "Guiak-WiFi");
-  setSafeStr(nodeConfig.wifiPassword, sizeof(nodeConfig.wifiPassword), "");
+  setSafeStr(nodeConfig.wifiSSID, sizeof(nodeConfig.wifiSSID), SECRET_WIFI_SSID);
+  setSafeStr(nodeConfig.wifiPassword, sizeof(nodeConfig.wifiPassword), SECRET_WIFI_PASSWORD);
   nodeConfig.configTimeoutSec = 300;
   nodeConfig.wifiStartHour = 6;
   nodeConfig.wifiStartMin  = 30;
   nodeConfig.wifiEndHour   = 20;
   nodeConfig.wifiEndMin    = 30;
-  nodeConfig.wifiScheduleEnabled = true;
-  setSafeStr(nodeConfig.firebaseHost, sizeof(nodeConfig.firebaseHost), "https://guiak-default-rtdb.firebaseio.com");
-  setSafeStr(nodeConfig.firebaseAuth, sizeof(nodeConfig.firebaseAuth), "");
+  nodeConfig.wifiScheduleEnabled = SECRET_WIFI_SCHEDULE_ENABLED;
+  setSafeStr(nodeConfig.firebaseHost, sizeof(nodeConfig.firebaseHost), SECRET_FIREBASE_HOST);
+  setSafeStr(nodeConfig.firebaseAuth, sizeof(nodeConfig.firebaseAuth), SECRET_FIREBASE_AUTH);
   nodeConfig.firebaseEnabled = true;
   nodeConfig.hasBuzzer = true;
   nodeConfig.hasSpeaker = true;
@@ -58,11 +84,14 @@ static void populateDefaultConfig() {
   nodeConfig.announceEntrySound = false; // Silencioso al entrar para no interrumpir clase
   setSafeStr(nodeConfig.studentNamePrefix, sizeof(nodeConfig.studentNamePrefix), DEFAULT_STUDENT_PREFIX);
   setSafeStr(nodeConfig.trackedTags, sizeof(nodeConfig.trackedTags), "");
+  nodeConfig.latitude = 0.0;
+  nodeConfig.longitude = 0.0;
+  nodeConfig.hasCoordinates = false;
 }
 
 #if defined(USE_EEPROM_STORAGE)
 #define GUIAK_EEPROM_MAGIC   0x4755494BUL // "GUIK"
-#define GUIAK_EEPROM_VERSION 35
+#define GUIAK_EEPROM_VERSION (38 + SECRET_CONFIG_REV)
 
 struct EepromRecord {
   uint32_t   magic;

@@ -11,6 +11,7 @@
 #define CHAR_INFO_UUID           "0000FD02-0000-1000-8000-00805F9B34FB"
 #define CHAR_PRESENCE_UUID       "0000FD03-0000-1000-8000-00805F9B34FB"
 #define CHAR_ACK_UUID            "0000FD04-0000-1000-8000-00805F9B34FB"
+#define CHAR_CLOUD_UUID          "0000FD05-0000-1000-8000-00805F9B34FB"
 #define BATTERY_SERVICE_UUID     "0000180F-0000-1000-8000-00805F9B34FB"
 #define CHAR_BATTERY_LEVEL_UUID  "00002A19-0000-1000-8000-00805F9B34FB"
 
@@ -27,6 +28,21 @@ static String buildRoomInfoPayload() {
                 String(nodeConfig.accessNote) + "|" +
                 String(nodeConfig.presenceMaxMeters, 1);
   return info;
+}
+
+static String buildCloudBootstrapPayload() {
+  // Permite que la app Android descubra automáticamente el Firebase del centro
+  // y las coordenadas GPS de esta puerta sin que la persona ciega configure nada.
+  // Formato: firebaseHost|lat|lng|roomCode|floor|roomName
+  String host = nodeConfig.firebaseEnabled ? String(nodeConfig.firebaseHost) : "";
+  host.trim();
+  String latStr = nodeConfig.hasCoordinates ? String(nodeConfig.latitude, 6) : "";
+  String lngStr = nodeConfig.hasCoordinates ? String(nodeConfig.longitude, 6) : "";
+  String out = host + "|" + latStr + "|" + lngStr + "|" +
+               String(nodeConfig.roomCode) + "|" +
+               String(nodeConfig.floor) + "|" +
+               String(nodeConfig.roomName);
+  return out;
 }
 
 // Parsea "studentId", "studentId:-64" o "PING:studentId:-64"
@@ -103,6 +119,7 @@ static BLECharacteristic* pTriggerChar = nullptr;
 static BLECharacteristic* pInfoChar = nullptr;
 static BLECharacteristic* pPresenceChar = nullptr;
 static BLECharacteristic* pAckChar = nullptr;
+static BLECharacteristic* pCloudChar = nullptr;
 static BLECharacteristic* pBatteryChar = nullptr;
 static BLEAdvertising* pAdvertising = nullptr;
 static BLEScan* pBLEScan = nullptr;
@@ -225,6 +242,13 @@ void bleBeaconInit() {
   pAckChar->addDescriptor(new BLE2902());
   pAckChar->setValue("READY");
 
+  pCloudChar = pGuiakService->createCharacteristic(
+    CHAR_CLOUD_UUID,
+    BLECharacteristic::PROPERTY_READ
+  );
+  String cloudPayload = buildCloudBootstrapPayload();
+  pCloudChar->setValue(cloudPayload.c_str());
+
   pGuiakService->start();
 
   BLEService* pBatteryService = pServer->createService(BATTERY_SERVICE_UUID);
@@ -282,6 +306,10 @@ void bleRefreshInfoCharacteristic() {
   if (pInfoChar) {
     String infoPayload = buildRoomInfoPayload();
     pInfoChar->setValue(infoPayload.c_str());
+  }
+  if (pCloudChar) {
+    String cloudPayload = buildCloudBootstrapPayload();
+    pCloudChar->setValue(cloudPayload.c_str());
   }
 }
 
@@ -349,11 +377,12 @@ void bleLoop() {
 // ════════════════════════════════════════════════════════════════
 #include <ArduinoBLE.h>
 
-static BLEService r4GuiakService(GUIAK_SERVICE_UUID);
+static BLEService r4GuiakService("FD00");
 static BLECharacteristic r4TriggerChar(CHAR_TRIGGER_UUID, BLEWrite | BLEWriteWithoutResponse, 40);
 static BLECharacteristic r4InfoChar(CHAR_INFO_UUID, BLERead, 180);
 static BLECharacteristic r4PresenceChar(CHAR_PRESENCE_UUID, BLEWrite | BLEWriteWithoutResponse, 48);
 static BLECharacteristic r4AckChar(CHAR_ACK_UUID, BLERead | BLENotify, 96);
+static BLECharacteristic r4CloudChar(CHAR_CLOUD_UUID, BLERead, 180);
 static BLEService r4BatteryService(BATTERY_SERVICE_UUID);
 static BLEUnsignedCharCharacteristic r4BatteryChar(CHAR_BATTERY_LEVEL_UUID, BLERead | BLENotify);
 
@@ -393,6 +422,7 @@ void bleBeaconInit() {
   r4GuiakService.addCharacteristic(r4InfoChar);
   r4GuiakService.addCharacteristic(r4PresenceChar);
   r4GuiakService.addCharacteristic(r4AckChar);
+  r4GuiakService.addCharacteristic(r4CloudChar);
   BLE.addService(r4GuiakService);
 
   r4BatteryService.addCharacteristic(r4BatteryChar);
@@ -404,6 +434,10 @@ void bleBeaconInit() {
   if (infoPayload.length() > 179) infoPayload = infoPayload.substring(0, 179);
   r4InfoChar.writeValue(infoPayload.c_str());
   r4AckChar.writeValue("READY");
+
+  String cloudPayload = buildCloudBootstrapPayload();
+  if (cloudPayload.length() > 179) cloudPayload = cloudPayload.substring(0, 179);
+  r4CloudChar.writeValue(cloudPayload.c_str());
 
   // Intervalo de anuncio rápido (100 ms = 160 * 0.625 ms) para detección inmediata
   BLE.setAdvertisingInterval(160);
@@ -420,6 +454,10 @@ void bleRefreshInfoCharacteristic() {
   String infoPayload = buildRoomInfoPayload();
   if (infoPayload.length() > 179) infoPayload = infoPayload.substring(0, 179);
   r4InfoChar.writeValue(infoPayload.c_str());
+
+  String cloudPayload = buildCloudBootstrapPayload();
+  if (cloudPayload.length() > 179) cloudPayload = cloudPayload.substring(0, 179);
+  r4CloudChar.writeValue(cloudPayload.c_str());
 }
 
 void bleUpdateBatteryLevel(uint8_t percent) {
@@ -448,41 +486,20 @@ void bleLoop() {
 
   unsigned long now = millis();
 
-  // 1. Si estamos en ventana corta de escaneo pasivo (pulseras/tags y móviles BLE)
-  if (r4IsScanning) {
-    // Procesar hasta 6 anuncios por vuelta para no bloquear el loop
-    for (int i = 0; i < 6; i++) {
-      BLEDevice peripheral = BLE.available();
-      if (!peripheral) break;
-
-      String mac = peripheral.address();
-      String name = peripheral.hasLocalName() ? peripheral.localName() : "";
-      bool hasStuSvc = peripheralHasStudentService(peripheral);
-      int rssi = peripheral.rssi();
-
-      String matchedId;
-      if (proximityMatchBleDevice(mac, name, hasStuSvc, matchedId)) {
-        String method = hasStuSvc ? "BLE_SCAN" : "BLE_TAG";
-        proximityReportSighting(matchedId, method, rssi);
-      }
-    }
-
-    if (now - r4ScanStartMs >= R4_SCAN_WINDOW_MS) {
-      BLE.stopScan();
-      BLE.advertise();
-      r4IsScanning = false;
-      r4LastScanEndMs = now;
-    }
-    return;
-  }
-
-  // 2. Atender conexiones entrantes del móvil (Ping-Pong bidireccional y comandos de guía)
+  // Atender conexiones entrantes del móvil (comandos de guía y presencia)
   static bool wasConnected = false;
+  static unsigned long connectedSinceMs = 0;
+  static unsigned long lastAdvKeepaliveMs = 0;
+
   BLEDevice central = BLE.central();
   if (central && central.connected()) {
-    wasConnected = true;
+    if (!wasConnected) {
+      wasConnected = true;
+      connectedSinceMs = now;
+    }
 
     if (r4TriggerChar.written()) {
+      connectedSinceMs = now;
       int len = r4TriggerChar.valueLength();
       const uint8_t* val = r4TriggerChar.value();
       if (len > 0) {
@@ -496,6 +513,7 @@ void bleLoop() {
     }
 
     if (r4PresenceChar.written()) {
+      connectedSinceMs = now;
       int len = r4PresenceChar.valueLength();
       const uint8_t* val = r4PresenceChar.value();
       if (len > 0) {
@@ -514,23 +532,30 @@ void bleLoop() {
         }
       }
     }
+
+    // Protección anti-bloqueo: ningún móvil puede retener GATT más de 6s sin escribir
+    if (now - connectedSinceMs >= 6000) {
+      addLog("BLE", "Timeout cliente GATT (6s) -> desconectando para reanudar baliza", LOG_WARN);
+      central.disconnect();
+      wasConnected = false;
+      BLE.advertise();
+      lastAdvKeepaliveMs = now;
+    }
     return;
   } else if (wasConnected) {
     wasConnected = false;
-    BLE.advertise(); // Reanudar anuncios inmediatamente al desconectarse el móvil
+    // Reanudar anuncios inmediatamente al desconectarse el móvil
+    BLE.advertise();
+    lastAdvKeepaliveMs = now;
+    addLog("BLE", "Cliente desconectado -> baliza reanudada");
   }
 
-  // 3. Lanzar ventana breve de escaneo pasivo si no hay móvil conectado
-  if (nodeConfig.autoProximityScan && (now - r4LastScanEndMs >= R4_SCAN_INTERVAL_MS)) {
-    BLE.stopAdvertise();
-    if (BLE.scan(true)) {
-      r4IsScanning = true;
-      r4ScanStartMs = now;
-    } else {
-      // Si el módem BLE rechazó escanear, reanudar anuncio de inmediato
-      BLE.advertise();
-      r4LastScanEndMs = now;
-    }
+  // En UNO R4 WiFi (ESP32-S3 por puente AT-HCI), alternar BLE.stopAdvertise() + BLE.scan()
+  // bloquea los anuncios mientras WiFiS3 está activo. Mantenemos emisión continua 10 Hz
+  // para que el móvil reciba RSSI en tiempo real sin cortes.
+  if (now - lastAdvKeepaliveMs >= 10000) {
+    lastAdvKeepaliveMs = now;
+    BLE.advertise();
   }
 }
 

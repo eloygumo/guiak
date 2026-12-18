@@ -131,6 +131,11 @@ struct NodeConfig {
   bool     announceEntrySound;  // False = entrada silenciosa en clase (máxima comodidad)
   char     studentNamePrefix[16]; // Prefijo BLE de dispositivos de alumnos (ej: "Guiak-S-")
   char     trackedTags[160];    // Lista "MAC=Nombre,MAC2=Nombre2" para pulseras/llaveros BLE
+
+  // ── COORDENADAS GPS PARA NAVEGACIÓN HÍBRIDA (GPS -> BLE) ─
+  double   latitude;            // Latitud WGS84 de la puerta/edificio
+  double   longitude;           // Longitud WGS84 de la puerta/edificio
+  bool     hasCoordinates;      // True si hay coordenadas GPS válidas configuradas
 };
 
 // ════════════════════════════════════════════════════════════════

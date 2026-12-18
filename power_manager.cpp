@@ -54,8 +54,9 @@ uint16_t readBatteryMillivolts() {
 void updateBatteryStatus() {
   batteryMillivolts = readBatteryMillivolts();
 
-  if (batteryMillivolts < 2000) {
+  if (batteryMillivolts < 2600) {
     // Modo alimentación externa continua (USB / Fuente 5V) sin batería Li-Ion
+    // (un pin A1 al aire puede leer ruido flotante de ~2000-2200 mV; una Li-Ion real está entre 2.7V y 4.2V)
     isBatteryConnected = false;
     batteryPercent = 100;
   } else {

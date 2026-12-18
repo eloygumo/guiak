@@ -24,8 +24,45 @@
 
 static unsigned long lastSyncCheck = 0;
 static unsigned long lastCommandCheck = 0;
-const unsigned long SYNC_INTERVAL_MS    = 30000; // Sincronizar config cada 30s
-const unsigned long COMMAND_INTERVAL_MS = 5000;  // Comprobar órdenes cada 5s
+static unsigned long lastBootstrapAttempt = 0;
+static unsigned long firebasePauseUntilMs = 0;
+static bool bootstrapCompleted = false;
+static bool collisionFallbackActive = false;
+static String effectiveNodeKey = "";
+
+const unsigned long SYNC_INTERVAL_MS      = 30000; // Sincronizar config cada 30s
+const unsigned long COMMAND_INTERVAL_MS   = 5000;  // Comprobar órdenes cada 5s
+const unsigned long BOOTSTRAP_RETRY_MS    = 30000; // Reintentar auto-bootstrap cada 30s si falla
+
+static String sanitizeFirebaseKey(const String& raw) {
+  String out = raw;
+  out.trim();
+  out.replace(" ", "_");
+  out.replace("/", "_");
+  out.replace(".", "_");
+  out.replace("#", "_");
+  out.replace("$", "_");
+  out.replace("[", "_");
+  out.replace("]", "_");
+  if (out.length() == 0) out = "node_" + getShortMacSuffix();
+  return out;
+}
+
+static String jsonEscape(const String& s) {
+  String out = s;
+  out.replace("\\", "\\\\");
+  out.replace("\"", "\\\"");
+  return out;
+}
+
+String firebaseGetEffectiveNodeKey() {
+  if (effectiveNodeKey.length() > 0) return effectiveNodeKey;
+  return sanitizeFirebaseKey(String(nodeConfig.roomCode));
+}
+
+bool firebaseHasCollisionFallback() {
+  return collisionFallbackActive;
+}
 
 // Filtro anti-spam de presencia por estudiante
 static String lastPresenceStudent = "";
@@ -121,6 +158,24 @@ static float extractJsonFloat(const String& src, const String& key, float fallba
   while (end < (int)src.length() && (isdigit(src[end]) || src[end] == '.')) end++;
   if (end == start) return fallback;
   return src.substring(start, end).toFloat();
+}
+
+static bool extractJsonDouble(const String& src, const String& key, double& outVal) {
+  int idx = src.indexOf("\"" + key + "\":");
+  if (idx == -1) return false;
+  int start = idx + key.length() + 3;
+  while (start < (int)src.length() && (src[start] == ' ' || src[start] == ':')) start++;
+  if (start >= (int)src.length()) return false;
+  int end = start;
+  if (src[end] == '-') end++;
+  bool hasDigit = false;
+  while (end < (int)src.length() && (isdigit(src[end]) || src[end] == '.')) {
+    if (isdigit(src[end])) hasDigit = true;
+    end++;
+  }
+  if (!hasDigit) return false;
+  outVal = strtod(src.substring(start, end).c_str(), nullptr);
+  return true;
 }
 
 static int extractJsonBool(const String& src, const String& key) {
@@ -238,8 +293,116 @@ static int sendFirebaseRequest(const String& method, const String& path, const S
 #endif
 }
 
+void firebasePauseAutoLoop(unsigned long durationMs) {
+  firebasePauseUntilMs = millis() + durationMs;
+}
+
 void firebaseInit() {
-  addLog("FIREBASE", "Cliente Firebase inicializado: " + String(nodeConfig.firebaseHost));
+  effectiveNodeKey = sanitizeFirebaseKey(String(nodeConfig.roomCode));
+  bootstrapCompleted = false;
+  collisionFallbackActive = false;
+  lastBootstrapAttempt = 0;
+  uint32_t jitter = getDeviceJitterMs();
+  lastSyncCheck = jitter;
+  lastCommandCheck = jitter / 2;
+  addLog("FIREBASE", "Cliente Firebase inicializado: " + String(nodeConfig.firebaseHost) +
+                     " | Nodo: " + effectiveNodeKey + " (" + getUniqueDeviceId() + ")");
+}
+
+int firebaseBootstrapNode(bool force) {
+  if (!nodeConfig.firebaseEnabled || WiFi.status() != WL_CONNECTED) return -1;
+  if (bootstrapCompleted && !force) return 200;
+
+  String baseKey = sanitizeFirebaseKey(String(nodeConfig.roomCode));
+  String myDevId = getUniqueDeviceId();
+  effectiveNodeKey = baseKey;
+  collisionFallbackActive = false;
+
+  // 1. Comprobar/crear cabecera compartida del centro (aditivo, nunca borra otros nodos)
+  String schoolMode;
+  int modeCode = sendFirebaseRequest("GET", "/school/mode", "", &schoolMode);
+  if (modeCode != 200) {
+    addLog("FIREBASE", "Auto-bootstrap fallido al consultar /school/mode (HTTP " + String(modeCode) + ")", LOG_WARN);
+    return modeCode;
+  }
+  schoolMode.trim();
+  if (schoolMode == "null" || schoolMode.length() < 4) {
+    sendFirebaseRequest("PATCH", "/school/mode", "{\"lockdown\":false,\"evacuation\":false}");
+    sendFirebaseRequest("PATCH", "/school/info",
+                        "{\"ecosystem\":\"Guiak\",\"fwVersion\":\"" + String(FW_VERSION) + "\"}");
+    addLog("FIREBASE", "Estructura global /school inicializada automáticamente");
+  }
+
+  // 2. Comprobar si /nodes/{roomCode}/config ya existe y a qué placa física pertenece
+  String existingCfg;
+  int cfgCode = sendFirebaseRequest("GET", "/nodes/" + baseKey + "/config", "", &existingCfg);
+  if (cfgCode != 200) {
+    return cfgCode;
+  }
+  existingCfg.trim();
+
+  bool nodeExists = (existingCfg != "null" && existingCfg.length() > 4);
+  if (nodeExists) {
+    String ownerDevId = extractJsonStr(existingCfg, "deviceId");
+    if (ownerDevId.length() > 0 && ownerDevId != myDevId) {
+      // ¡OTRO ARDUINO YA USA ESTE roomCode! Aislamiento automático para no pelearse
+      effectiveNodeKey = baseKey + "_" + getShortMacSuffix();
+      collisionFallbackActive = true;
+      addLog("FIREBASE",
+             "COLISION EVITADA: /nodes/" + baseKey + " pertenece a " + ownerDevId +
+             ". Esta placa (" + myDevId + ") usara /nodes/" + effectiveNodeKey,
+             LOG_WARN);
+      // Revisar si nuestro nodo aislado ya existe
+      existingCfg = "";
+      int fbCode = sendFirebaseRequest("GET", "/nodes/" + effectiveNodeKey + "/config", "", &existingCfg);
+      existingCfg.trim();
+      nodeExists = (fbCode == 200 && existingCfg != "null" && existingCfg.length() > 4);
+    }
+  }
+
+  // 3. Crear/reclamar nodo de esta placa sin tocar jamás otros nodos
+  String cfgPayload = "{";
+  cfgPayload += "\"deviceId\":\"" + myDevId + "\",";
+  cfgPayload += "\"roomCode\":\"" + jsonEscape(String(nodeConfig.roomCode)) + "\",";
+  cfgPayload += "\"roomName\":\"" + jsonEscape(String(nodeConfig.roomName)) + "\",";
+  cfgPayload += "\"floor\":" + String(nodeConfig.floor) + ",";
+  cfgPayload += "\"building\":\"" + jsonEscape(String(nodeConfig.building)) + "\",";
+  cfgPayload += "\"roomType\":" + String(nodeConfig.roomType) + ",";
+  cfgPayload += "\"volume\":" + String(nodeConfig.volume) + ",";
+  cfgPayload += "\"presenceMaxMeters\":" + String(nodeConfig.presenceMaxMeters, 1) + ",";
+  cfgPayload += "\"presenceConfirmSec\":" + String(nodeConfig.presenceConfirmSec) + ",";
+  cfgPayload += "\"presenceExitSec\":" + String(nodeConfig.presenceExitSec) + ",";
+  cfgPayload += "\"pathLossN\":" + String(nodeConfig.pathLossExponent, 1) + ",";
+  cfgPayload += "\"autoScan\":" + String(nodeConfig.autoProximityScan ? "true" : "false") + ",";
+  cfgPayload += "\"hasBraille\":" + String(nodeConfig.hasBraille ? "true" : "false") + ",";
+  cfgPayload += "\"hasCoords\":" + String(nodeConfig.hasCoordinates ? "true" : "false");
+  if (nodeConfig.hasCoordinates) {
+    cfgPayload += ",\"lat\":" + String(nodeConfig.latitude, 7);
+    cfgPayload += ",\"lng\":" + String(nodeConfig.longitude, 7);
+  }
+  cfgPayload += "}";
+
+  int writeCode = 200;
+  if (!nodeExists) {
+    writeCode = sendFirebaseRequest("PATCH", "/nodes/" + effectiveNodeKey + "/config", cfgPayload);
+    sendFirebaseRequest("PUT", "/nodes/" + effectiveNodeKey + "/command", "\"idle\"");
+    addLog("FIREBASE", "Nodo /nodes/" + effectiveNodeKey + " creado automáticamente (HTTP " + String(writeCode) + ")");
+  } else {
+    // Asegurar deviceId y coordenadas locales si se acaban de configurar por USB
+    String claimPayload = "{\"deviceId\":\"" + myDevId + "\"";
+    if (nodeConfig.hasCoordinates) {
+      claimPayload += ",\"hasCoords\":true,\"lat\":" + String(nodeConfig.latitude, 7) +
+                      ",\"lng\":" + String(nodeConfig.longitude, 7);
+    }
+    claimPayload += "}";
+    writeCode = sendFirebaseRequest("PATCH", "/nodes/" + effectiveNodeKey + "/config", claimPayload);
+  }
+
+  if (writeCode == 200) {
+    bootstrapCompleted = true;
+    firebaseUpdateStatus();
+  }
+  return writeCode;
 }
 
 void firebasePushLog(const String& tag, const String& message, uint8_t level) {
@@ -255,16 +418,18 @@ void firebasePushLog(const String& tag, const String& message, uint8_t level) {
   else if (level == LOG_WARN)  lvlStr = "WARN";
   else if (level == LOG_ERROR) lvlStr = "ERROR";
 
+  String nodeKey = firebaseGetEffectiveNodeKey();
   String payload = "{";
-  payload += "\"node\":\"" + String(nodeConfig.roomCode) + "\",";
-  payload += "\"tag\":\"" + tag + "\",";
-  payload += "\"msg\":\"" + message + "\",";
+  payload += "\"node\":\"" + nodeKey + "\",";
+  payload += "\"deviceId\":\"" + getUniqueDeviceId() + "\",";
+  payload += "\"tag\":\"" + jsonEscape(tag) + "\",";
+  payload += "\"msg\":\"" + jsonEscape(message) + "\",";
   payload += "\"lvl\":\"" + String(lvlStr) + "\",";
   payload += "\"bat\":" + String(batteryPercent) + ",";
   payload += "\"uptime\":" + String(millis() / 1000);
   payload += "}";
 
-  sendFirebaseRequest("POST", "/nodes/" + String(nodeConfig.roomCode) + "/logs", payload);
+  sendFirebaseRequest("POST", "/nodes/" + nodeKey + "/logs", payload);
 }
 
 void firebaseRecordStudentPresence(const String& studentId,
@@ -302,14 +467,36 @@ void firebaseRecordStudentPresence(const String& studentId,
     return;
   }
 
-  // 1. Actualizar ficha global de la estudiante: /students/{cleanId}/lastSeen.json
+  String nodeKey = firebaseGetEffectiveNodeKey();
+  String myDevId = getUniqueDeviceId();
+
+  // 1. Registro por aula sin colisiones: /students/{cleanId}/sightings/{nodeKey}.json
+  //    Si 2 Arduinos ven al mismo alumno a la vez, cada uno escribe en su propia clave.
+  String sightingPayload = "{";
+  sightingPayload += "\"deviceId\":\"" + myDevId + "\",";
+  sightingPayload += "\"nodeKey\":\"" + nodeKey + "\",";
+  sightingPayload += "\"roomCode\":\"" + jsonEscape(String(nodeConfig.roomCode)) + "\",";
+  sightingPayload += "\"roomName\":\"" + jsonEscape(String(nodeConfig.roomName)) + "\",";
+  sightingPayload += "\"floor\":" + String(nodeConfig.floor) + ",";
+  sightingPayload += "\"building\":\"" + jsonEscape(String(nodeConfig.building)) + "\",";
+  sightingPayload += "\"inClass\":" + String(inClass ? "true" : "false") + ",";
+  sightingPayload += "\"distanceMeters\":" + String(distanceMeters, 1) + ",";
+  sightingPayload += "\"timestamp\":" + String(timestamp) + ",";
+  sightingPayload += "\"method\":\"" + method + "\",";
+  sightingPayload += "\"rssi\":" + String(rssi);
+  sightingPayload += "}";
+  sendFirebaseRequest("PATCH", "/students/" + cleanId + "/sightings/" + nodeKey, sightingPayload);
+
+  // 2. Actualizar ficha global de última detección: /students/{cleanId}/lastSeen.json
   String studentPath = "/students/" + cleanId + "/lastSeen";
   String studentPayload = "{";
   studentPayload += "\"studentId\":\"" + cleanId + "\",";
-  studentPayload += "\"roomCode\":\"" + String(nodeConfig.roomCode) + "\",";
-  studentPayload += "\"roomName\":\"" + String(nodeConfig.roomName) + "\",";
+  studentPayload += "\"deviceId\":\"" + myDevId + "\",";
+  studentPayload += "\"nodeKey\":\"" + nodeKey + "\",";
+  studentPayload += "\"roomCode\":\"" + jsonEscape(String(nodeConfig.roomCode)) + "\",";
+  studentPayload += "\"roomName\":\"" + jsonEscape(String(nodeConfig.roomName)) + "\",";
   studentPayload += "\"floor\":" + String(nodeConfig.floor) + ",";
-  studentPayload += "\"building\":\"" + String(nodeConfig.building) + "\",";
+  studentPayload += "\"building\":\"" + jsonEscape(String(nodeConfig.building)) + "\",";
   studentPayload += "\"inClass\":" + String(inClass ? "true" : "false") + ",";
   studentPayload += "\"distanceMeters\":" + String(distanceMeters, 1) + ",";
   studentPayload += "\"timestamp\":" + String(timestamp) + ",";
@@ -318,8 +505,8 @@ void firebaseRecordStudentPresence(const String& studentId,
   studentPayload += "}";
   sendFirebaseRequest("PATCH", studentPath, studentPayload);
 
-  // 2. Actualizar registro local del aula: /nodes/{roomCode}/presence/{cleanId}.json
-  String roomPath = "/nodes/" + String(nodeConfig.roomCode) + "/presence/" + cleanId;
+  // 3. Actualizar registro local del aula: /nodes/{nodeKey}/presence/{cleanId}.json
+  String roomPath = "/nodes/" + nodeKey + "/presence/" + cleanId;
   String roomPayload = "{";
   roomPayload += "\"studentId\":\"" + cleanId + "\",";
   roomPayload += "\"inClass\":" + String(inClass ? "true" : "false") + ",";
@@ -353,14 +540,16 @@ void firebaseRecordStudentExit(const String& studentId, const String& method) {
     return;
   }
 
-  String roomPath = "/nodes/" + String(nodeConfig.roomCode) + "/presence/" + cleanId;
+  String nodeKey = firebaseGetEffectiveNodeKey();
+  String roomPath = "/nodes/" + nodeKey + "/presence/" + cleanId;
   String roomPayload = "{";
   roomPayload += "\"inClass\":false,";
   roomPayload += "\"leftAt\":" + String(timestamp);
   roomPayload += "}";
   sendFirebaseRequest("PATCH", roomPath, roomPayload);
+  sendFirebaseRequest("PATCH", "/students/" + cleanId + "/sightings/" + nodeKey, roomPayload);
 
-  firebasePushLog("SALIDA", cleanId + " salio del aula " + String(nodeConfig.roomCode), LOG_INFO);
+  firebasePushLog("SALIDA", cleanId + " salio del aula " + nodeKey, LOG_INFO);
 }
 
 void firebasePushAssistanceAlert(const String& source) {
@@ -374,13 +563,16 @@ void firebasePushAssistanceAlert(const String& source) {
     return;
   }
 
-  String alertPath = "/alerts/" + String(nodeConfig.roomCode);
+  String nodeKey = firebaseGetEffectiveNodeKey();
+  String alertPath = "/alerts/" + nodeKey;
   String payload = "{";
   payload += "\"active\":true,";
-  payload += "\"roomCode\":\"" + String(nodeConfig.roomCode) + "\",";
-  payload += "\"roomName\":\"" + String(nodeConfig.roomName) + "\",";
+  payload += "\"deviceId\":\"" + getUniqueDeviceId() + "\",";
+  payload += "\"nodeKey\":\"" + nodeKey + "\",";
+  payload += "\"roomCode\":\"" + jsonEscape(String(nodeConfig.roomCode)) + "\",";
+  payload += "\"roomName\":\"" + jsonEscape(String(nodeConfig.roomName)) + "\",";
   payload += "\"floor\":" + String(nodeConfig.floor) + ",";
-  payload += "\"source\":\"" + source + "\",";
+  payload += "\"source\":\"" + jsonEscape(source) + "\",";
   payload += "\"timestamp\":" + String(timestamp);
   payload += "}";
 
@@ -408,10 +600,15 @@ void firebaseUpdateStatus() {
 
   ComponentReport rep = getLastComponentReport();
 
+  String nodeKey = firebaseGetEffectiveNodeKey();
   String payload = "{";
   payload += "\"online\":true,";
+  payload += "\"deviceId\":\"" + getUniqueDeviceId() + "\",";
+  payload += "\"nodeKey\":\"" + nodeKey + "\",";
+  payload += "\"collisionFallback\":" + String(collisionFallbackActive ? "true" : "false") + ",";
   payload += "\"fwVersion\":\"" + String(FW_VERSION) + "\",";
-  payload += "\"roomName\":\"" + String(nodeConfig.roomName) + "\",";
+  payload += "\"roomCode\":\"" + jsonEscape(String(nodeConfig.roomCode)) + "\",";
+  payload += "\"roomName\":\"" + jsonEscape(String(nodeConfig.roomName)) + "\",";
   payload += "\"roomType\":" + String(nodeConfig.roomType) + ",";
   payload += "\"floor\":" + String(nodeConfig.floor) + ",";
   payload += "\"battery\":" + String(batteryPercent) + ",";
@@ -425,10 +622,16 @@ void firebaseUpdateStatus() {
   payload += "\"evacuation\":" + String(evacuationMode ? "true" : "false") + ",";
   payload += "\"componentsOk\":" + String(rep.allCriticalOk ? "true" : "false") + ",";
   payload += "\"rfidOk\":" + String(rep.rfidOk ? "true" : "false") + ",";
+  payload += "\"hasCoords\":" + String(nodeConfig.hasCoordinates ? "true" : "false") + ",";
+  if (nodeConfig.hasCoordinates) {
+    payload += "\"lat\":" + String(nodeConfig.latitude, 7) + ",";
+    payload += "\"lng\":" + String(nodeConfig.longitude, 7) + ",";
+  }
   payload += "\"uptime\":" + String(millis() / 1000);
   payload += "}";
 
-  sendFirebaseRequest("PATCH", "/nodes/" + String(nodeConfig.roomCode) + "/status", payload);
+  int code = sendFirebaseRequest("PATCH", "/nodes/" + nodeKey + "/status", payload);
+  addLog("FIREBASE", "Heartbeat /nodes/" + nodeKey + " HTTP " + String(code), code == 200 ? LOG_INFO : LOG_WARN);
 }
 
 void firebaseSyncConfig() {
@@ -437,8 +640,9 @@ void firebaseSyncConfig() {
   bool changed = false;
   bool infoChanged = false;
 
+  String nodeKey = firebaseGetEffectiveNodeKey();
   String json;
-  int code = sendFirebaseRequest("GET", "/nodes/" + String(nodeConfig.roomCode) + "/config", "", &json);
+  int code = sendFirebaseRequest("GET", "/nodes/" + nodeKey + "/config", "", &json);
   if (code == 200 && json.length() > 5 && json != "null") {
     String newName   = extractJsonStr(json, "roomName");
     String newBld    = extractJsonStr(json, "building");
@@ -524,6 +728,22 @@ void firebaseSyncConfig() {
       nodeConfig.announceEntrySound = (bAnnEntry == 1);
       changed = true;
     }
+
+    double remoteLat = 0.0, remoteLng = 0.0;
+    if (extractJsonDouble(json, "lat", remoteLat) && extractJsonDouble(json, "lng", remoteLng)) {
+      if (remoteLat >= -90.0 && remoteLat <= 90.0 && remoteLng >= -180.0 && remoteLng <= 180.0 &&
+          (fabs(remoteLat) > 0.0001 || fabs(remoteLng) > 0.0001)) {
+        if (!nodeConfig.hasCoordinates ||
+            fabs(nodeConfig.latitude - remoteLat) > 0.000001 ||
+            fabs(nodeConfig.longitude - remoteLng) > 0.000001) {
+          nodeConfig.latitude = remoteLat;
+          nodeConfig.longitude = remoteLng;
+          nodeConfig.hasCoordinates = true;
+          changed = true;
+          infoChanged = true;
+        }
+      }
+    }
   }
 
   // Sincronización opcional de lista global de pulseras/llaveros BLE del centro: /config/trackedTags
@@ -551,8 +771,28 @@ void firebaseSyncConfig() {
 void firebaseCheckCommands() {
   if (!nodeConfig.firebaseEnabled || WiFi.status() != WL_CONNECTED) return;
 
+  // 1. Modo global del centro (solo lectura: todos los Arduinos lo leen sin pisarse)
+  String modeJson;
+  int modeCode = sendFirebaseRequest("GET", "/school/mode", "", &modeJson);
+  if (modeCode == 200 && modeJson.length() > 4 && modeJson != "null") {
+    int gLock = extractJsonBool(modeJson, "lockdown");
+    int gEvac = extractJsonBool(modeJson, "evacuation");
+    if (gLock != -1 && lockdownMode != (gLock == 1)) {
+      lockdownMode = (gLock == 1);
+      addLog("SEGURIDAD", lockdownMode ? "Lockdown global ACTIVADO" : "Lockdown global DESACTIVADO", LOG_WARN);
+      if (lockdownMode) playWarningChime(); else playSuccessChime();
+    }
+    if (gEvac != -1 && evacuationMode != (gEvac == 1)) {
+      evacuationMode = (gEvac == 1);
+      addLog("EVACUACION", evacuationMode ? "Evacuación global ACTIVADA" : "Evacuación global DESACTIVADA", LOG_WARN);
+      if (!evacuationMode) playSuccessChime();
+    }
+  }
+
+  // 2. Comandos exclusivos de esta puerta (/nodes/{nodeKey}/command)
+  String nodeKey = firebaseGetEffectiveNodeKey();
   String cmd;
-  int code = sendFirebaseRequest("GET", "/nodes/" + String(nodeConfig.roomCode) + "/command", "", &cmd);
+  int code = sendFirebaseRequest("GET", "/nodes/" + nodeKey + "/command", "", &cmd);
   if (code == 200) {
     cmd.trim();
     cmd.replace("\"", "");
@@ -603,13 +843,27 @@ void firebaseCheckCommands() {
 #endif
       }
 
-      sendFirebaseRequest("PUT", "/nodes/" + String(nodeConfig.roomCode) + "/command", "\"idle\"");
+      sendFirebaseRequest("PUT", "/nodes/" + nodeKey + "/command", "\"idle\"");
     }
   }
 }
 
 void firebaseLoop() {
   if (!isWifiActive || WiFi.status() != WL_CONNECTED || !nodeConfig.firebaseEnabled) {
+    return;
+  }
+
+  // No bloquear el puerto serie USB mientras el configurador Web Serial envía varios comandos seguidos
+  if (firebasePauseUntilMs != 0 && (long)(firebasePauseUntilMs - millis()) > 0) {
+    return;
+  }
+
+  // 0. Auto-bootstrap inicial (crea este nodo y /school si faltan, sin pisar otros Arduinos)
+  if (!bootstrapCompleted) {
+    if (lastBootstrapAttempt == 0 || millis() - lastBootstrapAttempt > BOOTSTRAP_RETRY_MS) {
+      lastBootstrapAttempt = millis();
+      firebaseBootstrapNode(false);
+    }
     return;
   }
 

@@ -5,13 +5,15 @@
 </p>
 
 # Guiak
-### *Assistive Indoor Beacon & Navigation Ecosystem for Educational Institutions*
+### *Assistive Indoor Beacon & Hybrid GPS-BLE Navigation Ecosystem for Educational Institutions*
 **[guiak.com](https://guiak.com)**
 
 <p align="center">
   <a href="https://guiak.com"><img src="https://img.shields.io/badge/Website-guiak.com-00C49F?style=for-the-badge" alt="Website" /></a>
   &nbsp;&nbsp;
-  <a href="./apk/guiak-app-v3.0.apk"><img src="https://img.shields.io/badge/Android_App-Download_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" /></a>
+  <a href="./apk/guiak-app-v3.5.apk"><img src="https://img.shields.io/badge/Android_App_v3.5-Download_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK v3.5" /></a>
+  &nbsp;&nbsp;
+  <a href="./setup/index.html"><img src="https://img.shields.io/badge/Web_Serial-1--Click_Flasher-FFD700?style=for-the-badge&logo=arduino&logoColor=black" alt="Web Serial 1-Click Flasher" /></a>
 </p>
 
 ---
@@ -33,18 +35,18 @@
 > [!IMPORTANT]
 > ### Project Continuity Notice / Aviso de Continuidad / Avis de Continuitat
 > **English:** **Guiak** is the direct evolution and official successor of the legacy **SONA** project. The original SONA codebase was initially conceived as an educational prototype for the **mSchools** competition. Following that phase, the author evolved the architecture into an independent, personal initiative to support visually impaired navigation not only in schools and institutes, but also across public buildings and facilities. Consequently, the legacy SONA competition repository is permanently discontinued and will receive no further updates or bug fixes. All active development is maintained exclusively at [guiak.com](https://guiak.com).
-> 
+>
 > **Castellano:** **Guiak** es la evolucion directa y sucesor oficial del proyecto heredado **SONA**. El repositorio original de SONA nacio como prototipo educativo para presentarse al concurso **mSchools**. Tras esa etapa inicial, su autor ha evolucionado el sistema hacia un proyecto personal e independiente con una meta mas amplia: ayudar a personas con discapacidad visual a orientarse tanto en institutos y centros educativos como en edificios publicos. Por ello, el repositorio inicial de SONA queda permanentemente descontinuado y el desarrollo activo continua exclusivamente dentro del ecosistema Guiak en [guiak.com](https://guiak.com).
-> 
-> **Catala:** **Guiak** es l evolucio directa i successor oficial del projecte heretat **SONA**. El repositori original de SONA va neixer com a prototip educatiu per a presentar-se al concurs **mSchools**. Despres d aquella etapa inicial, el seu autor ha evolucionat el sistema cap a un projecte personal i independent amb una meta mes amplia: ajudar persones amb discapacitat visual a orientar-se tant a instituts i centres educatius com a edificis publics. Per aixo, el repositori inicial de SONA queda permanentment descontinuat i el desenvolupament actiu continua exclusivament dins l ecosistema Guiak a [guiak.com](https://guiak.com).
+>
+> **Catala:** **Guiak** es l'evolucio directa i successor oficial del projecte heretat **SONA**. El repositori original de SONA va neixer com a prototip educatiu per a presentar-se al concurs **mSchools**. Despres d'aquella etapa inicial, el seu autor ha evolucionat el sistema cap a un projecte personal i independent amb una meta mes amplia: ajudar persones amb discapacitat visual a orientar-se tant a instituts i centres educatius com a edificis publics. Per aixo, el repositori inicial de SONA queda permanentment descontinuat i el desenvolupament actiu continua exclusivament dins l'ecosistema Guiak a [guiak.com](https://guiak.com).
 
 > [!WARNING]
 > ### Estado de Desarrollo y Accesibilidad / Development & Accessibility Status / Estat de Desenvolupament i Accessibilitat
-> **Castellano:** Este proyecto se encuentra en **desarrollo activo continuo y NO está perfeccionado al 100%**. Cada vez se sigue desarrollando y mejorando más. Es importante señalar que **aún falta mejorar y perfeccionar el acceso y la experiencia de uso para personas ciegas en la aplicación móvil**, aspecto prioritario en el que se sigue trabajando activamente.
-> 
-> **English:** This project is under **active continuous development and is NOT 100% perfected**. It is constantly evolving and expanding. Note that **accessibility and user experience for blind individuals in the companion mobile app still require further improvement and refinement**, which is an active and ongoing area of development.
-> 
-> **Catala:** Aquest projecte es troba en **desenvolupament actiu continu i NO està perfeccionat al 100%**. Cada vegada se segueix desenvolupant i millorant més. És important assenyalar que **encara falta millorar i perfeccionar l'accés i l'experiència d'ús per a persones cegues a l'aplicació mòbil**, aspecte prioritari en què se segueix treballant activament.
+> **Castellano:** Este proyecto se encuentra en **desarrollo activo continuo y NO está perfeccionado al 100%**. Cada vez se sigue desarrollando y mejorando más. Aunque la versión **v3.5** ya incorpora intro y menú 100% auditivos manejables con botones de volumen, navegación híbrida GPS → BLE y configuración Zero-Config, **seguimos perfeccionando la accesibilidad real con personas ciegas de forma continua**.
+>
+> **English:** This project is under **active continuous development and is NOT 100% perfected**. While **v3.5** introduces a 100% auditory onboarding & volume-button menu, hybrid GPS → BLE guidance, and Zero-Config auto-discovery, **real-world accessibility refinement for blind users remains an ongoing priority**.
+>
+> **Catala:** Aquest projecte es troba en **desenvolupament actiu continu i NO està perfeccionat al 100%**. Tot i que la versió **v3.5** ja incorpora intro i menú 100% auditius amb botons de volum, navegació híbrida GPS → BLE i auto-descobriment Zero-Config, **continuem millorant l'accessibilitat real per a persones cegues de forma prioritària**.
 
 ---
 
@@ -53,87 +55,88 @@
 <br>
 
 ### 1. System Overview
-**Guiak** is an embedded IoT accessibility system engineered for classroom door frames and educational facilities. Combining **Bluetooth Low Energy (iBeacon and GATT)** with **high-definition digital audio synthesis**, it enables visually impaired students to detect classroom entrances via their personal smartphones or through on-demand acoustic orientation pulses.
+**Guiak** is an embedded IoT accessibility ecosystem engineered for classroom door frames and public buildings. Combining **Bluetooth Low Energy (BLE GATT + continuous 10 Hz advertising)**, **Hybrid GPS → BLE navigation**, and **acoustic wayfinding**, it enables blind and visually impaired students to approach buildings from afar via GPS/compass and automatically switch to centimeter-level door radio precision once in BLE range.
 
-By offloading device management, schedules, and logging directly to **Firebase Realtime Database**, the physical node no longer requires an on-board monolithic web server. This architectural shift enables seamless dual-platform deployment: production deployment on the ultra-low-power **ESP32-S3** as well as full native compatibility with the **Arduino UNO R4 WiFi**.
-
----
-
-### 2. Key Capabilities
-- **Dual-Platform Hardware Abstraction:** Unified codebase with automated compile-time HAL for either **ESP32-S3** (battery powered with I2S digital audio) or **Arduino UNO R4 WiFi** (mains or external battery with 12-bit DAC / buzzer).
-- **Student Proximity & Presence Tracking:** Real-time location telemetry registering the last classroom doorway where visually impaired students were detected (via hands-free BLE proximity or physical RFID badge tap).
-- **Firebase Real-Time Cloud Synchronization:** Room names, floor assignments, acoustic volumes, and schedules update dynamically without re-flashing nodes.
-- **Offline Resilience Event Buffer:** If institutional Wi-Fi drops, RFID card reads and navigation logs are preserved in an in-memory circular buffer and automatically flushed to Firebase once network connectivity returns.
-- **Remote Cloud Command Dispatcher:** Facility administrators can trigger sound pulses remotely, toggle school-wide safety lockdowns, or query node telemetry directly from the Firebase console.
-- **Harmonic Acoustic Wayfinding:** Multi-tone harmonic chime envelopes mathematically optimized for spatial human echolocation without jarring acoustic distortion.
-- **Smart Operational Schedule (06:30 - 20:30):** Automatic Wi-Fi Modem Sleep during school hours and deep peripheral shutdown at night to conserve power.
-- **Hardware Watchdog Guard:** Automatic hardware recovery in the event of peripheral timeouts or network stack hangs.
-- **Automated Component Detection & Failover Alarm:** POST self-test and continuous background watchdog verifying all modules (RFID, battery ADC, BLE, NVS). If any component is missing or fails to respond, it triggers a **5-second dissonant alarm melody** prioritizing: **Buzzer** &rarr; **Speaker** (I2S/DAC) &rarr; **Status LEDs** (high-visibility strobe).
+By centralizing device management, door coordinates, schedules, and telemetry in **Firebase Realtime Database**, multiple Arduino / ESP32-S3 nodes can safely share a single Firebase database without collisions or manual code editing.
 
 ---
 
-### 3. Pin Connection Mapping
+### 2. Key Capabilities (v3.5)
+- **Dual-Platform Hardware Abstraction:** Unified codebase for **ESP32-S3** (battery powered + I2S digital audio) and **Arduino UNO R4 WiFi** (12-bit DAC / buzzer + ESP32-S3 Wi-Fi/BLE bridge).
+- **1-Click Web Serial Flasher & Configurator (`setup/index.html`):** Flash the precompiled firmware (`setup/firmware/guiak_unor4wifi.bin`) directly from Chrome/Edge via USB Web Serial (native BOSSA / SAM-BA protocol — no Arduino IDE required) and provision Wi-Fi, Firebase URL, classroom info, and GPS coordinates straight to EEPROM/NVS.
+- **Multi-Arduino Safe Shared Firebase:** Every board derives a unique MAC `deviceId`, performs additive auto-bootstrap (`PATCH`), isolates conflicting `roomCode`s automatically (`<roomCode>_<MAC4>`), reads global emergencies from `/school/mode`, and writes student presence to per-node paths (`/students/{id}/sightings/{nodeKey}`).
+- **Zero-Config BLE Cloud Auto-Discovery (`0xFD05`):** Door nodes expose their Firebase URL and GPS coordinates over BLE characteristic `0000FD05`. Blind users never configure URLs or tokens on their phone—simply passing near any door teaches the app the entire school's Firebase map automatically (cached offline).
+- **Hybrid GPS → BLE Precision Handoff:** Guides the user from hundreds of meters away using GPS + compass (*straight / left / right / behind*), then automatically switches to continuous BLE radio proximity once in antenna range.
+- **Smart Operational Schedule (06:30 – 20:30):** Optional Wi-Fi schedule that saves **10 hours 30 minutes** of Wi-Fi radio power every day by turning Wi-Fi off overnight (`20:30 – 06:30`).
+- **Offline Resilience Event Buffer & POST Failover Alarm:** Circular offline queue plus POST self-test with 5-second failover alarm (**Buzzer → Speaker → Status LED**).
+
+---
+
+### 3. Quick Start: Web Serial Flasher & Localhost Setup Panel
+You do **not** need Arduino IDE to flash or configure an Arduino UNO R4 WiFi node:
+
+1. Start a local web server in the `setup/` folder (Web Serial requires `https://` or `http://localhost`):
+   ```bash
+   python3 -m http.server 8787 --bind 127.0.0.1 --directory setup
+   ```
+2. Open **[http://localhost:8787](http://localhost:8787)** in **Google Chrome, Edge, or Brave**.
+3. Click **"Instalar Firmware Guiak (UNO R4 WiFi)"** to flash [`setup/firmware/guiak_unor4wifi.bin`](./setup/firmware/guiak_unor4wifi.bin) directly via Web Serial in ~10 seconds.
+4. Paste your **Firebase Realtime Database URL**, click **"Copiar database.rules.json"** (from [`setup/database.rules.json`](./setup/database.rules.json)) and publish those rules in Firebase Console.
+5. Enter your **Wi-Fi SSID/password**, **unique room code**, capture **GPS coordinates** of the door, and click **"Guardar en placa + inicializar Firebase"**.
+
+*(For local compilation from source in Arduino IDE, copy [`secrets.h.example`](./secrets.h.example) to `secrets.h`—which is git-ignored—or leave defaults and configure via Web Serial).*
+
+---
+
+### 4. Pin Connection Mapping
 
 #### ESP32-S3 DevKit-C
 | Peripheral | Function | GPIO Pin | Notes |
 | :--- | :--- | :---: | :--- |
-| **I2S DAC / Amp** | BCLK (Bit Clock) | **GPIO 15** | MAX98357A / PCM5102 |
-| | LRC / WSEL (Word Select) | **GPIO 16** | Left / Right audio clock |
-| | DIN (Audio Data) | **GPIO 17** | Digital serial audio |
-| | SD_MODE (Power Shutdown) | **GPIO 18** | Ultra-low-power mute control |
-| **MFRC522 RFID** | SS / SDA (Chip Select) | **GPIO 10** | SPI Chip Select |
-| | SCK (SPI Clock) | **GPIO 12** | SPI Clock |
-| | MOSI (Data In) | **GPIO 11** | SPI MOSI |
-| | MISO (Data Out) | **GPIO 13** | SPI MISO |
-| | RST (Reset) | **GPIO 9** | Hardware reset |
-| **Sensors & I/O** | Battery Voltage Divider | **GPIO 4** | ADC1_CH3 (3.3V scaled) |
-| | Hardware Test Button | **GPIO 0** | Pulled-up active LOW |
-| | Status Indicator LED | **GPIO 48** | On-board addressable RGB / LED |
-| | Piezo Buzzer (Alarm) | **GPIO 47** | Diagnostic failover alert output |
+| **I2S DAC / Amp** | BCLK / LRC / DIN / SD_MODE | **15 / 16 / 17 / 18** | MAX98357A / PCM5102 |
+| **MFRC522 RFID** | SS / SCK / MOSI / MISO / RST | **10 / 12 / 11 / 13 / 9** | Optional SPI reader |
+| **Sensors & I/O** | Battery ADC / Button / LED / Buzzer | **4 / 0 / 48 / 47** | Pull-up active LOW button |
 
 #### Arduino UNO R4 WiFi
 | Peripheral | Function | Board Pin | Notes |
 | :--- | :--- | :---: | :--- |
-| **Audio Output** | Analog DAC | **Pin A0** | 12-bit true analog DAC output |
-| | Tone Buzzer (Fallback) | **Pin D5** | PWM acoustic wave generator |
-| **MFRC522 RFID** | SS / SDA | **Pin D10** | Hardware SPI CS |
-| | SCK | **Pin D13** | Hardware SPI SCK |
-| | MOSI | **Pin D11** | Hardware SPI MOSI |
-| | MISO | **Pin D12** | Hardware SPI MISO |
-| | RST | **Pin D9** | Hardware reset |
-| **Controls** | Test / Config Button | **Pin D7** | Internal pull-up |
+| **Audio Output** | Analog DAC / Tone Buzzer | **A0 / D5** | 12-bit DAC + PWM fallback |
+| **MFRC522 RFID** | SS / SCK / MOSI / MISO / RST | **D10 / D13 / D11 / D12 / D9** | Optional SPI reader |
+| **Controls** | Test / Config Button | **D7** | Internal pull-up |
 
 ---
 
-### 4. Firebase Cloud Architecture
+### 5. Multi-Node Firebase Cloud Architecture
 
 ```json
 /
-├── nodes/{roomCode}/
-│     ├── config.json         <-- Classroom name, floor, volume, operational schedule
-│     ├── status.json         <-- Heartbeat, battery %, mV, Wi-Fi RSSI, uptime
-│     ├── command.json        <-- Cloud dispatcher (remote chime, lockdown mode)
-│     ├── presence/{student}  <-- Students currently in range of this doorway
-│     └── logs/               <-- Event audit trail (RFID taps, wayfinding pulses)
-└── students/{studentId}/
-      └── lastSeen.json       <-- Last detected room, floor, timestamp, and method (BLE/RFID)
+├── school/
+│     ├── info                <-- Ecosystem metadata & building name
+│     └── mode                <-- Global read-only { lockdown, evacuation } for all nodes
+├── nodes/{nodeKey}/
+│     ├── config              <-- deviceId (MAC), roomName, floor, lat, lng, volume, thresholds
+│     ├── status              <-- Heartbeat, online, battery %, Wi-Fi RSSI, coords, uptime
+│     ├── command             <-- Per-door remote command ("idle", "trigger_sound", "reboot"...)
+│     ├── presence/{student}  <-- Students currently inside/near this doorway
+│     └── logs/               <-- Chronological audit trail
+├── students/{studentId}/
+│     ├── lastSeen            <-- Latest detected room across the institution
+│     └── sightings/{nodeKey} <-- Collision-free per-door detections when multiple nodes see the same student
+└── alerts/{nodeKey}          <-- Urgent SOS assistance alerts
 ```
 
 ---
 
-### 5. Guiak Mobile App for Android (Download APK)
-**Guiak** includes an official Android companion application designed specifically for blind and visually impaired students navigating educational centers.
+### 6. Guiak Mobile App for Android v3.5 (Download APK)
+- **Direct Download:** [`apk/guiak-app-v3.5.apk`](./apk/guiak-app-v3.5.apk) (Android 7.0+ / API 24+).
+- **Trilingual (Castellano, English, Català):** Pre-recorded studio voices generated with ElevenLabs + localized TTS and UI.
 
-- **Direct Download:** [`apk/guiak-app-v3.0.apk`](./apk/guiak-app-v3.0.apk) (Ready to install on Android 8.0+).
-- **Development & Accessibility Notice:** *This application is under active development and is not 100% finalized. Enhancing accessibility and the interaction experience for blind and visually impaired users remains an active, ongoing priority.*
-- **Language Note:** *Currently, the mobile application user interface, synthetic voice prompts, and accessibility announcements are available exclusively in **Spanish (Castellano)**. Multilingual support (Catalan and English) is planned for upcoming releases.*
-
-#### Key Mobile Features:
-1. **TalkBack Integration (Continuous Improvement):** High-contrast semantic controls and large touch targets, designed for one-handed navigation while holding a white cane.
-2. **"¿Dónde estoy?" Voice Assistance:** Tap anywhere on the high-contrast button to hear your current location, nearest classroom, floor, and estimated distance read aloud via text-to-speech.
-3. **Giant "Hacer sonar puerta" Trigger:** A high-contrast yellow button that instantly triggers the physical node's acoustic orientation pulse on the doorframe via Bluetooth GATT with sub-second latency.
-4. **Proximity Audio Radar:** Progressive acoustic sonar beeps that increase in tempo as the student approaches the classroom door.
-5. **Classroom Arrival Confirmation:** Send attendance confirmation to the door node either via the app button or automatic beacon proximity.
+#### Key Mobile Features (v3.5):
+1. **100% Auditory Language Onboarding (Volume Buttons Only):** Speaks instructions automatically on launch—**Volume Up** for Castellano, **Volume Down** for English, **Volume Up + Down together** for Català—followed by auditory confirmation (**Up = Yes**, **Down = No**).
+2. **100% Auditory Main Menu (Volume Buttons Only):** **Volume Down (−)** cycles through all 6 actions reading each aloud, **Volume Up (+)** executes the focused option, and **Both together** repeats help. The tutorial plays only once and announces immediately whether a door is nearby.
+3. **Zero-Config Cloud Discovery:** Automatically reads `0xFD05` from any Guiak door over BLE to learn the school's Firebase URL and cache all door GPS coordinates offline.
+4. **Hybrid GPS → BLE Precision Mode:** Guides from afar with GPS + compass, then auto-switches to continuous 10 Hz BLE precision with rapid Kalman/EMA distance filtering and acoustic sonar pings.
+5. **Instant Door Ringing & Arrival Confirmation:** Triggers the physical door buzzer/speaker via BLE GATT (`0xFD01`) with clean auto-disconnect so BLE advertising never stalls.
 
 </details>
 
@@ -144,54 +147,47 @@ By offloading device management, schedules, and logging directly to **Firebase R
 <br>
 
 ### 1. Descripcion General
-**Guiak** es un sistema embebido de accesibilidad disenado especificamente para instalarse en los marcos de las puertas de aulas e instalaciones educativas. Mediante tecnologia **Bluetooth Low Energy (iBeacon y GATT)** y **audio digital de alta definicion**, permite a los alumnos con discapacidad visual identificar la ubicacion exacta de las aulas mediante su telefono movil o a traves de pulsos acusticos de orientacion activados bajo demanda.
+**Guiak** es un sistema embebido de accesibilidad disenado para los marcos de las puertas de aulas y edificios publicos. Combina **Bluetooth Low Energy (BLE continuo 10 Hz + GATT)**, **navegacion hibrida GPS → BLE** y **ecolocalizacion acustica**, permitiendo a personas con discapacidad visual aproximarse a distancia mediante GPS/brujula y cambiar automaticamente a precision por radio BLE al acercarse a la puerta.
 
-Al centralizar la gestion, los horarios y los registros en **Firebase Realtime Database**, el dispositivo ya no requiere un servidor web local monolitico. Esto permite un soporte dual transparente: despliegue optimizado en **ESP32-S3** (bateria y audio I2S) y compatibilidad directa con placas **Arduino UNO R4 WiFi**.
-
----
-
-### 2. Capacidades Principales
-- **Soporte Dual de Plataformas:** Mismo codigo fuente con capa de abstraccion HAL para compilar en **ESP32-S3** (modo ultra-bajo consumo con amplificador I2S) o en **Arduino UNO R4 WiFi** (salida analogica DAC de 12 bits / zumbador).
-- **Registro y Seguimiento de Presencia de Alumnado:** Telemetria en tiempo real de la ultima aula donde estuvo cerca la alumna (tanto en modo manos libres por proximidad BLE como mediante confirmacion por tarjeta RFID).
-- **Sincronizacion en Tiempo Real con Firebase:** Aulas, plantas, niveles de volumen y horarios se configuran de forma centralizada en la nube y se aplican en caliente sin reprogramar los nodos.
-- **Cola de Eventos Fuera de Linea (Buffer Offline):** Si la red Wi-Fi escolar se interrumpe temporalmente, los fichajes RFID y las activaciones acusticas se conservan en un buffer circular en memoria y se transmiten automaticamente a Firebase al recuperar la conexion.
-- **Despachador Remoto de Ordenes:** El equipo directivo puede activar la baliza acustica a distancia, activar el modo de confinamiento escolar de emergencia (lockdown) o consultar la telemetria en tiempo real desde Firebase.
-- **Pulsos de Ecolocalizacion Armonica:** Secuencias de tonos con envolvente suave disenadas para una optima orientacion espacial tridimensional sin provocar sobresaltos auditivos.
-- **Horario Inteligente (06:30 a 20:30):** Modo Wi-Fi Modem Sleep activo durante la jornada lectiva y apagado profundo nocturno para maximizar la autonomia.
-- **Watchdog de Hardware:** Reinicio preventivo automatico ante posibles excepciones en la pila de red o perifericos.
-- **Sistema de Deteccion de Componentes y Alarma Failover:** Autodiagnostico POST en el arranque y vigilancia continua en bucle de todos los modulos (RFID MFRC522, ADC de bateria, BLE y NVS). Si falta un componente o no responde, dispara una **alarma de 5 segundos con melodia disonante ("chunga")** con jerarquia: **Buzzer** &rarr; **Altavoz** (I2S/DAC) &rarr; **LEDs de estado** (destello de emergencia).
+Gracias a **Firebase Realtime Database** y al configurador **Web Serial**, varios Arduinos / ESP32-S3 comparten el mismo Firebase sin pisarse ni requerir Arduino IDE para desplegarse.
 
 ---
 
-### 3. Mapa de Conexion de Pines
-*(Consultar la tabla de conexiones detallada en la seccion en ingles para ESP32-S3 y Arduino UNO R4 WiFi).*
+### 2. Novedades y Capacidades Principales (v3.5)
+- **Flasheador Web Serial en 1 Clic (`setup/index.html`):** Permite instalar el firmware oficial ([`setup/firmware/guiak_unor4wifi.bin`](./setup/firmware/guiak_unor4wifi.bin)) directamente desde Chrome/Edge por USB (protocolo BOSSA / SAM-BA nativo, sin instalar Arduino IDE ni `.exe`) y guardar Wi-Fi, Firebase, aula y coordenadas GPS en EEPROM/NVS.
+- **Multi-Arduino en un mismo Firebase sin colisiones:** Cada placa usa su `deviceId` hardware por MAC, se auto-registra con `PATCH` aditivo sin borrar otras placas, activa aislamiento automatico (`<roomCode>_<MAC4>`) si dos placas repiten codigo de aula, lee emergencias globales en `/school/mode` y escribe detecciones en `/students/{id}/sightings/{nodeKey}`.
+- **Auto-descubrimiento Zero-Config por BLE (`0xFD05`):** El alumno ciego **nunca** tiene que escribir URLs de Firebase ni configurar nada en su movil. Al pasar cerca de cualquier puerta Guiak, la app lee `0xFD05` en segundo plano, aprende el Firebase del centro y descarga/cachea todas las puertas con GPS.
+- **Navegacion Hibrida GPS → Radio BLE:** Guia a larga distancia por GPS y brujula (*recto / derecha / izquierda / detras*) y cambia automaticamente a modo radio de precision al entrar en el alcance de la antena BLE.
+- **Horario Escolar Inteligente (06:30 – 20:30):** Opcional desde el panel web; ahorra **10 horas y 30 minutos** de encendido Wi-Fi al dia apagando la radio Wi-Fi durante la noche (`20:30 – 06:30`).
+- **Soporte Dual (ESP32-S3 y Arduino UNO R4 WiFi), Buffer Offline y Alarma Failover POST de 5s.**
 
 ---
 
-### 4. Estructura de Datos en Firebase
-- `/nodes/{roomCode}/config.json`: Configuracion remota (nombre del aula, planta, volumen y horario).
-- `/nodes/{roomCode}/status.json`: Telemetria en vivo (latido, porcentaje de bateria, RSSI Wi-Fi y tiempo activo).
-- `/nodes/{roomCode}/command.json`: Recepcion de comandos remotos (hacer sonar la baliza, activar confinamiento).
-- `/nodes/{roomCode}/presence/{studentId}.json`: Registro de estudiantes detectados en el aula.
-- `/nodes/{roomCode}/logs/`: Historico cronologico de accesos RFID y eventos de navegacion.
-- `/students/{studentId}/lastSeen.json`: Ultima aula detectada para el alumno, planta, fecha/hora y metodo (BLE/RFID).
+### 3. Puesta en Marcha Rapida (Panel Web Serial en `localhost`)
+No necesitas abrir Arduino IDE para flashear ni configurar placas:
+
+1. Levanta un servidor local en la carpeta `setup/` (Web Serial exige `https://` o `http://localhost`):
+   ```bash
+   python3 -m http.server 8787 --bind 127.0.0.1 --directory setup
+   ```
+2. Abre **[http://localhost:8787](http://localhost:8787)** en **Google Chrome, Edge o Brave**.
+3. Pulsa **"Instalar Firmware Guiak (UNO R4 WiFi)"** para flashear el `.bin` oficial por USB en ~10 segundos.
+4. Pega la URL de tu **Firebase Realtime Database**, pulsa **"Copiar database.rules.json"** ([`setup/database.rules.json`](./setup/database.rules.json)) y publicalas en Firebase Console → Reglas.
+5. Introduce tu **Wi-Fi**, un **codigo unico de aula**, pulsa **"Capturar coordenadas GPS actuales"** y dale a **"Guardar en placa + inicializar Firebase"**.
+
+*(Si prefieres compilar localmente desde codigo fuente, copia [`secrets.h.example`](./secrets.h.example) a `secrets.h`, ignorado por Git).*
 
 ---
 
-### 5. Aplicacion Movil Guiak para Android (Descarga de APK)
-El ecosistema **Guiak** incluye una aplicacion movil oficial para Android desarrollada especificamente para estudiantes con ceguera o baja vision.
+### 4. Aplicacion Movil Guiak para Android v3.5 (Descarga de APK)
+- **Descarga directa:** [`apk/guiak-app-v3.5.apk`](./apk/guiak-app-v3.5.apk) (Android 7.0 o superior).
+- **Trilingue (Castellano, English, Catala):** Voces de estudio generadas con ElevenLabs + TTS y textos completos en los 3 idiomas.
 
-- **Descarga directa:** [`apk/guiak-app-v3.0.apk`](./apk/guiak-app-v3.0.apk) (Archivo APK listo para instalar en Android 8.0 o superior).
-- **Aviso de Desarrollo y Accesibilidad:** *Esta aplicacion se encuentra en desarrollo activo continuo y no esta perfeccionada al 100%. Se trabaja constantemente en su evolucion; aun falta perfeccionar y optimizar el acceso y la experiencia de uso para personas con ceguera total.*
-- **Nota de idioma:** *Actualmente, la aplicacion movil, sus locuciones por voz (TTS) y todos los textos de la interfaz estan disponibles **unicamente en castellano**. En futuras versiones se incorporaran traducciones al catalan y al ingles.*
-
-#### Funcionalidades Principales de la App:
-1. **Integracion con TalkBack (En Mejora Continua):** Botones gigantes de alto contraste (negro puro, amarillo trafico `#FFD700` y cyan `#00E5FF`) y etiquetas semanticas completas, optimizadas para su manejo con una sola mano mientras se camina con baston.
-2. **Boton "¿Donde estoy?" (Repetir voz):** Pulsa la pantalla para que la sintesis de voz te anuncie al instante el aula mas cercana, la planta del edificio y los metros de distancia estimados.
-3. **Boton gigante "HACER SONAR PUERTA":** Activa de forma inmediata el zumbador o altavoz fisico instalado en el marco de la puerta del aula mediante Bluetooth GATT para orientarse por ecolocalizacion.
-4. **Radar Sonoro de Proximidad:** Emite pitidos de sonar que aumentan su cadencia a medida que la persona se acerca a la puerta.
-5. **Confirmacion de Llegada:** Permite confirmar la entrada al aula y registrar la asistencia directamente en Firebase.
-6. **Emisor de Baliza del Alumno:** Convierte el smartphone en una baliza emisora para que las puertas detecten la llegada del alumno automaticamente.
+#### Funcionalidades Principales de la App v3.5:
+1. **Intro de Idioma 100% Auditiva (solo botones de volumen):** Al abrir la app habla automaticamente: **Volumen Arriba** = Castellano, **Volumen Abajo** = English, **Arriba + Abajo a la vez** = Catala, con confirmacion auditiva (**Arriba = Si**, **Abajo = No**).
+2. **Menu Principal 100% Auditivo (solo botones de volumen):** **Volumen Abajo (−)** avanza por las 6 opciones leyendolas con voz ElevenLabs, **Volumen Arriba (+)** ejecuta la opcion activa y **Ambos a la vez** repite la ayuda. El tutorial solo suena la primera vez; en aperturas posteriores indica directamente si estas cerca de una puerta o no.
+3. **Zero-Config + Navegacion Hibrida GPS → BLE:** Aprende automaticamente el Firebase y las coordenadas desde el Arduino por BLE (`0xFD05`), guia por GPS a distancia y pasa a precision BLE en decimas de metro al entrar en rango.
+4. **Hacer Sonar Puerta, Confirmar Llegada y Radar Sonoro:** Disparo acustico GATT instantaneo con desconexion limpia y pitidos progresivos de proximidad.
 
 </details>
 
@@ -202,58 +198,36 @@ El ecosistema **Guiak** incluye una aplicacion movil oficial para Android desarr
 <br>
 
 ### 1. Descripcio General
-**Guiak** es un sistema encastat d accessibilitat dissenyat per a ser installat als marcs de les portes d aules i installacions educatives. Mitjancant tecnologia **Bluetooth Low Energy (iBeacon i GATT)** i **audio digital d alta definicio**, permet a l alumnat amb discapacitat visual identificar la ubicacio exacta de les aules a traves del seu telefon mobil o mitjancant balises acustiques d orientacio activades sota demanda.
-
-En centralitzar la gestio, els horaris i els registres a **Firebase Realtime Database**, el dispositiu ja no requereix un servidor web local monolititc. Aquest canvi d arquitectura permet un suport dual: desplegament optimitzat en **ESP32-S3** i compatibilitat directa amb plaques **Arduino UNO R4 WiFi**.
+**Guiak** es un ecosistema d'accessibilitat IoT dissenyat per als marcs de les portes d'aules i edificis publics. Combina **Bluetooth Low Energy (BLE continu 10 Hz + GATT)**, **navegacio hibrida GPS → BLE** i **ecolocalitzacio acustica**, permetent a l'alumnat amb discapacitat visual apropar-se a distancia amb GPS/bruixola i canviar automaticament a precisio de radio BLE en apropar-se a la porta.
 
 ---
 
-### 2. Capacitats Principals
-- **Suport Dual de Plataformes:** El mateix codi font pot compilar-se tant en **ESP32-S3** com en **Arduino UNO R4 WiFi**.
-- **Seguiment i Presencia de l Alumnat:** Telemetria en temps real de l ultima aula on s ha detectat l alumna (mitjancant mans lliures BLE o amb targeta RFID).
-- **Sincronitzacio en Temps Real amb Firebase:** Les aules, horaris, volum i parametres es configuren al nuvol i s apliquen a l instant.
-- **Cua d Esdeveniments Fora de Linia (Buffer Offline):** Si el Wi-Fi cau, els accessos RFID es guarden a la memoria local i es transmeten automaticament a Firebase en recuperar la connexio.
-- **Despatxador Remot d Ordres:** Possibilitat d activar el so de l aula a distancia o ordenar un tancament d emergencia des de la consola central.
-- **Polsos d Ecolocalitzacio Acustica:** Sons harmonics suaus optimitzats per a orientacio auditiva espacial sense estridencies.
-- **Horari Intelligent (06:30 a 20:30):** Wi-Fi actiu en horari lectiu i desconnexio profunda nocturna per a la preservacio de la bateria.
-- **Watchdog de Maquinari:** Recuperacio automatica davant fallades de xarxa o periferics.
-- **Sistema de Deteccio de Components i Alarma Failover:** Autodiagnosi POST a l arrancada i vigilancia continua en bucle de tots els moduls (RFID MFRC522, ADC de bateria, BLE i NVS). Si falta un component o no respon, dispara una **alarma de 5 segons amb melodia dissonant ("xunga")** amb jerarquia: **Buzzer** &rarr; **Altveu** (I2S/DAC) &rarr; **LEDs d estat** (parpelleig d emergencia).
+### 2. Novetats i Capacitats Principals (v3.5)
+- **Flashejador Web Serial en 1 Clic (`setup/index.html`):** Instal·la el firmware oficial ([`setup/firmware/guiak_unor4wifi.bin`](./setup/firmware/guiak_unor4wifi.bin)) directament des de Chrome/Edge per USB (protocol BOSSA / SAM-BA natiu, sense Arduino IDE) i desa Wi-Fi, Firebase, aula i coordenades GPS a l'EEPROM/NVS.
+- **Multi-Arduino compartint Firebase sense col·lisions:** ID de maquinari unic per MAC (`deviceId`), auto-bootstrap additiu (`PATCH`), aillament automatic en cas de codi duplicat, modes globals a `/school/mode` i deteccions per aula a `/students/{id}/sightings/{nodeKey}`.
+- **Auto-descobriment Zero-Config per BLE (`0xFD05`):** L'usuari cec no ha de configurar res al mobil; en passar a prop de qualsevol porta Guiak, l'app apren el Firebase del centre i descarrega totes les portes amb GPS (amb memoria cau offline).
+- **Horari Escolar Intel·ligent (06:30 – 20:30):** Estalvia **10 hores i 30 minuts** d'encesa Wi-Fi al dia apagant-lo durant la nit.
 
 ---
 
-### 3. Mapa de Connexions
-*(Consulteu la taula de connexions detallada a la seccio en angles per a ESP32-S3 i Arduino UNO R4 WiFi).*
+### 3. Posada en Marxa Rapida (Panel Web Serial a `localhost`)
+1. Inicia un servidor local a la carpeta `setup/`:
+   ```bash
+   python3 -m http.server 8787 --bind 127.0.0.1 --directory setup
+   ```
+2. Obre **[http://localhost:8787](http://localhost:8787)** a **Chrome, Edge o Brave**.
+3. Prem **"Instalar Firmware Guiak (UNO R4 WiFi)"**, copia les regles de [`setup/database.rules.json`](./setup/database.rules.json) a Firebase Console, introdueix Wi-Fi, aula i coordenades GPS, i prem **"Guardar en placa + inicializar Firebase"**.
 
 ---
 
-### 4. Estructura al Nuvol (Firebase)
-- `/nodes/{roomCode}/config.json`: Configuracio remota de l aula, planta i volum.
-- `/nodes/{roomCode}/status.json`: Estat en viu, bateria restant, RSSI Wi-Fi i temps en funcionament.
-- `/nodes/{roomCode}/command.json`: Recepcio d ordres remotes (activacio acustica, mode confinament).
-- `/nodes/{roomCode}/presence/{studentId}.json`: Estudiants detectats a l aula.
-- `/nodes/{roomCode}/logs/`: Registre cronologic d accessos RFID i balises de navegacio.
-- `/students/{studentId}/lastSeen.json`: Ultima aula detectada per a l alumne, planta, data/hora i metode (BLE/RFID).
-
----
-
-### 5. Aplicacio Mobil Guiak per a Android (Descarrega d'APK)
-L'ecosistema **Guiak** inclou una aplicacio mobil oficial per a Android desenvolupada especificament per a estudiants amb discapacitat visual o baixa visio.
-
-- **Descarrega directa:** [`apk/guiak-app-v3.0.apk`](./apk/guiak-app-v3.0.apk) (Fitxer APK llest per a installar en Android 8.0 o superior).
-- **Avis de Desenvolupament i Accessibilitat:** *Aquesta aplicacio es troba en desenvolupament actiu continu i no esta perfeccionada al 100%. Es treballa constantment en la seva evolucio; encara falta perfeccionar i optimitzar l'acces i l'experiencia d'us per a persones amb ceguesa total.*
-- **Nota d'idioma:** *Actualment, l'aplicacio mobil, les seves locucions per veu (TTS) i tots els textos de la interficie estan disponibles **unicament en castella**. En futures versions s'incorporaran traduccions al catala i a l'angles.*
-
-#### Funcionalitats Principals de l'App:
-1. **Integracio amb TalkBack (En Millora Continua):** Botons gegants d'alt contrast (negre pur, groc transit `#FFD700` i cian `#00E5FF`) i etiquetes semantiques completes pensades per a utilitzar amb una sola ma mentre es camina amb basto.
-2. **Boto "¿Donde estoy?" (Repetir veu):** Toca la pantalla per a escoltar per sintesi de veu l'aula mes propera, la planta i la distancia estimada.
-3. **Boto gegant "HACER SONAR PUERTA":** Activa a l'instant el pols acustic del marc de la porta via Bluetooth GATT per a orientar-se per ecolocalitzacio.
-4. **Radar Sonor de Proximitat:** Emet xiulets continus que acceleren com mes a prop estiguis de la porta.
-5. **Confirmacio d'Arribada:** Confirma l'entrada a l'aula i registra la presencia a Firebase.
+### 4. Aplicacio Mobil Guiak per a Android v3.5 (Descarrega d'APK)
+- **Descarrega directa:** [`apk/guiak-app-v3.5.apk`](./apk/guiak-app-v3.5.apk) (Android 7.0 o superior).
+- **Trilingue (Castella, Angles, Catala):** Introduccio i menu principal 100% auditius amb veus d'ElevenLabs controlats nomes amb els botons fisics de volum (**Volum Amunt + Avall alhora** per triar Catala), Zero-Config per BLE (`0xFD05`) i navegacio hibrida **GPS → Radio BLE**.
 
 </details>
 
 ---
 
 ### License / Licencia / Llicencia
-Copyright (c) 2026 **EloyGM** ([guiak.com](https://guiak.com)). All rights reserved / Todos los derechos reservados / Tots els drets reservats.  
+Copyright (c) 2026 **EloyGM** ([guiak.com](https://guiak.com) / [@eloygumo](https://github.com/eloygumo)). All rights reserved / Todos los derechos reservados / Tots els drets reservats.  
 Consult [`LICENSE`](./LICENSE) for full legal terms and conditions.

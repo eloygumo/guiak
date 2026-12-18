@@ -15,10 +15,13 @@
 
 static unsigned long lastScheduleCheck = 0;
 static unsigned long lastReconnectAttempt = 0;
+static unsigned long lastNtpAttempt = 0;
 static bool ntpSyncedThisSession = false;
+static bool wifiLoggedConnected = false;
 
 const unsigned long SCHEDULE_CHECK_INTERVAL  = 15000; // Comprobar horario cada 15s
 const unsigned long RECONNECT_INTERVAL_MS    = 30000; // Reintentar Wi-Fi cada 30s si cae
+const unsigned long NTP_RETRY_INTERVAL_MS    = 15000; // Reintentar NTP cada 15s si falla
 
 bool isWithinWifiSchedule() {
   if (!nodeConfig.wifiScheduleEnabled) return true;
@@ -62,14 +65,31 @@ void startWifiService(bool isManual) {
   WiFi.begin(nodeConfig.wifiSSID, nodeConfig.wifiPassword);
   esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
 #elif defined(ARDUINO_UNOR4_WIFI)
+  addLog("WIFI", "Firmware ESP32-S3 UNO R4: " + String(WiFi.firmwareVersion()));
   WiFi.begin(nodeConfig.wifiSSID, nodeConfig.wifiPassword);
+  unsigned long dhcpStart = millis();
+  while (WiFi.status() == WL_CONNECTED && WiFi.localIP() == IPAddress(0, 0, 0, 0) && millis() - dhcpStart < 5000) {
+    delay(200);
+  }
 #else
   WiFi.begin(nodeConfig.wifiSSID, nodeConfig.wifiPassword);
 #endif
 
   isWifiActive = true;
   ntpSyncedThisSession = false;
+  wifiLoggedConnected = false;
+  lastNtpAttempt = 0;
   lastReconnectAttempt = millis();
+
+  if (WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddress(0, 0, 0, 0)) {
+    wifiLoggedConnected = true;
+    addLog("WIFI", "Conectado a " + String(nodeConfig.wifiSSID) +
+                   " | IP: " + WiFi.localIP().toString() +
+                   " | RSSI: " + String(WiFi.RSSI()) + " dBm");
+  } else {
+    addLog("WIFI", "Wi-Fi aun esperando DHCP/conexion (status=" + String(WiFi.status()) +
+                   ", IP=" + WiFi.localIP().toString() + ")", LOG_WARN);
+  }
 
   if (isManual) {
     isManualWifiOverride = true;
@@ -103,13 +123,27 @@ void wifiServiceInit() {
 }
 
 void handleWifiService() {
-  // Sincronizar hora NTP una vez conectado sin bloquear el arranque
-  if (isWifiActive && WiFi.status() == WL_CONNECTED && !ntpSyncedThisSession) {
-    ntpSyncedThisSession = ntpSync();
+  bool hasValidIp = (WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddress(0, 0, 0, 0));
+
+  // Registrar IP al obtener direccion DHCP valida en esta sesion
+  if (isWifiActive && hasValidIp && !wifiLoggedConnected) {
+    wifiLoggedConnected = true;
+    addLog("WIFI", "Conectado a " + String(nodeConfig.wifiSSID) +
+                   " | IP: " + WiFi.localIP().toString() +
+                   " | RSSI: " + String(WiFi.RSSI()) + " dBm");
+  }
+
+  // Sincronizar hora NTP una vez que ya tengamos IP valida
+  if (isWifiActive && hasValidIp && !ntpSyncedThisSession) {
+    if (lastNtpAttempt == 0 || millis() - lastNtpAttempt > NTP_RETRY_INTERVAL_MS) {
+      lastNtpAttempt = millis();
+      ntpSyncedThisSession = ntpSync();
+    }
   }
 
   // Reconexión automática si la red Wi-Fi se pierde durante el día
   if (isWifiActive && WiFi.status() != WL_CONNECTED) {
+    wifiLoggedConnected = false;
     if (millis() - lastReconnectAttempt > RECONNECT_INTERVAL_MS) {
       lastReconnectAttempt = millis();
       if (strlen(nodeConfig.wifiSSID) > 0) {

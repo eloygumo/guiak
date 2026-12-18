@@ -14,4 +14,9 @@ String uptimeFormatted();
 uint32_t getFreeHeapBytes();
 uint32_t getFreePsramBytes();
 
+// Identificador hardware único basado en la MAC (evita colisiones entre varios Arduinos)
+String getUniqueDeviceId();
+String getShortMacSuffix();
+uint32_t getDeviceJitterMs();
+
 #endif // UTILS_H

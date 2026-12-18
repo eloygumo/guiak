@@ -27,6 +27,7 @@
 #include "wifi_manager.h"
 #include "firebase_client.h"
 #include "component_detector.h"
+#include "serial_provision.h"
 
 #if defined(ARDUINO_UNOR4_WIFI)
 #include <ArduinoBLE.h>
@@ -105,6 +106,9 @@ void setup() {
 }
 
 void loop() {
+  // -1. Comandos de aprovisionamiento USB (Web Serial Configurator)
+  serialProvisionLoop();
+
   // 0. Procesar eventos BLE (Ping-Pong móvil + escaneo pasivo de pulseras/tags)
   bleLoop();
 

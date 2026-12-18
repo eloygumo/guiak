@@ -37,4 +37,14 @@ void firebaseFlushOfflineQueue();
 // Actualiza el estado en vivo (batería, RSSI, alumnos en clase, modo evacuación, uptime)
 void firebaseUpdateStatus();
 
+// Auto-inicializa la estructura de este nodo en Firebase sin sobrescribir otros Arduinos
+int firebaseBootstrapNode(bool force = false);
+
+// Pausa temporalmente el bucle automático de Firebase durante el aprovisionamiento USB
+void firebasePauseAutoLoop(unsigned long durationMs);
+
+// Devuelve la clave efectiva de este nodo en /nodes/{key} (con protección anti-colisión)
+String firebaseGetEffectiveNodeKey();
+bool firebaseHasCollisionFallback();
+
 #endif // FIREBASE_CLIENT_H

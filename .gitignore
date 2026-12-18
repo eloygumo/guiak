@@ -1,6 +1,7 @@
 ﻿# Compilaciones y binarios de Arduino / ESP32
 build/
 *.bin
+!setup/firmware/*.bin
 *.hex
 *.elf
 
@@ -17,3 +18,6 @@ Thumbs.db
 # Archivos temporales y logs
 *.log
 scratch/
+
+# Credenciales locales (Wi-Fi / Firebase)
+secrets.h
