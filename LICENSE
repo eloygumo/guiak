@@ -1,162 +1,266 @@
 ===============================================================================
-SOFTWARE LICENSE / LLICENCIA DE SOFTWARE / LICENCIA DE SOFTWARE
+SOFTWARE & HARDWARE LICENSE / LICENCIA DE SOFTWARE Y HARDWARE /
+LLICÈNCIA DE PROGRAMARI I MAQUINARI
 GUIAK (guiak.com)
 ===============================================================================
 Copyright (c) 2026 EloyGM (eloygumo) & Contributors.
-All rights reserved / Tots els drets reservats / Todos los derechos reservados.
+Some rights reserved / Algunos derechos reservados / Alguns drets reservats.
+
+LANGUAGE PREVALENCE / PREVALENCIA DE IDIOMA / PREVALENÇA D'IDIOMA:
+In the event of any discrepancy or ambiguity between translations, the Spanish
+version (Section 2 — Español / Castellano) shall prevail.
+En caso de discrepancia o ambigüedad entre traducciones, prevalecerá la versión
+en español (Sección 2 — Español / Castellano).
+En cas de discrepància o ambigüitat entre traduccions, prevaldrà la versió en
+espanyol (Secció 2 — Español / Castellano).
 
 -------------------------------------------------------------------------------
 1. ENGLISH
 -------------------------------------------------------------------------------
-The Guiak project is an assistive indoor navigation and accessibility system
-designed for visually impaired individuals in educational, public, and private
-environments.
-NOTICE ON DEVELOPMENT & ACCESSIBILITY STATUS: This project is under continuous
-active development and is NOT 100% perfected. Enhancements are implemented
-progressively; accessibility and support for blind users in the mobile
-application are actively undergoing further refinement and improvement.
+The Guiak project is a source-available assistive indoor navigation and
+accessibility system designed for visually impaired individuals in educational,
+public, and private environments.
+
+DEVELOPMENT & SAFETY NOTICE: This project is under continuous active
+development and is NOT 100% perfected. Accessibility features and mobile app
+support for blind users are continually being improved. Guiak is a
+supplementary assistive aid and does NOT replace primary mobility aids (such as
+a white cane, guide dog, or human assistance).
 
 Permission is hereby granted under the following conditions:
 
-1. FREE USE FOR EVERYONE (NO NOTIFICATION OR CREDITS REQUIRED):
-   Anyone (individuals, schools, institutes, organizations, businesses, or
-   developers) is freely permitted to use, install, deploy, share, study, test,
-   and adapt this software and its hardware designs WITHOUT notifying the
-   author, WITHOUT requesting prior authorization, and WITHOUT any obligation
-   to give credit or attribution.
+1. FREE USE AND DEPLOYMENT (NO NOTIFICATION OR PUBLIC CREDITS REQUIRED):
+   Anyone (individuals, schools, institutes, public entities, organizations,
+   businesses, or developers) may freely use, install, deploy, study, test, and
+   adapt this software and its hardware designs WITHOUT notifying the author,
+   WITHOUT requesting prior authorization, and WITHOUT any obligation to
+   display public credits or attribution in physical spaces, installations, or
+   local deployments.
 
-2. COMMUNITY CONTRIBUTIONS AND VOLUNTEER CREDIT:
-   Everyone is welcome to propose improvements, fixes, accessibility upgrades,
-   or new features to the project. All accepted improvements and contributions
-   will be properly credited to the volunteers and contributors who proposed
-   and built them.
+2. SOURCE REDISTRIBUTION, FORKS, AND ANTI-PLAGIARISM:
+   Whenever you publicly redistribute, publish, or fork the source code,
+   compiled binaries, or hardware designs (whether unmodified or adapted):
+   a) You MUST retain the original copyright notice and this exact LICENSE file
+      intact in the distributed files, and any published derivative or
+      adaptation must remain licensed under these same terms (no closing or
+      relicensing the project to bypass these restrictions).
+   b) You are STRICTLY PROHIBITED from:
+      - Copying or cloning this repository verbatim — or with minor,
+        superficial, or trivial changes (such as renaming, changing colors,
+        text, or small edits) — and publishing, redistributing, submitting, or
+        presenting the project (or substantial portions of it) as your own
+        original work;
+      - Removing or falsifying copyright notices or concealing the original
+        source in redistributions;
+      - Falsely claiming total or partial authorship of the Guiak project.
 
-3. PROHIBITION OF PLAGIARISM AND GREEDY APPROPRIATION:
-   Cloning this repository and claiming it as your own — whether copying the
-   source code verbatim or applying minor, superficial, or trivial changes
-   (such as renaming, visual tweaks, or small edits) — is strictly prohibited.
-   Taking credit for the entire project (or substantial portions of it) as your
-   own original creation or engaging in greedy, bad-faith appropriation of
-   community work is forbidden.
+3. COMMUNITY CONTRIBUTIONS AND VOLUNTEER CREDIT:
+   Anyone may propose improvements, bug fixes, accessibility upgrades,
+   translations, or hardware designs. All accepted improvements will be
+   properly credited to the volunteers and contributors who proposed and built
+   them.
+   By submitting a contribution (Pull Request, patch, issue code, or design) to
+   the Guiak repository, the contributor grants the author (EloyGM / eloygumo)
+   and the project a perpetual, worldwide, non-exclusive, royalty-free,
+   irrevocable license to use, modify, redistribute, and sublicense that
+   contribution under these license terms (as well as under any written
+   commercial exception granted under Section 4), while retaining attribution
+   as a contributor.
 
-4. ECONOMIC USE, PROMOTION, AND PROHIBITION ON SELLING OR CHARGING TO INSTALL:
-   You ARE permitted to use, share, and promote this project freely in any
-   environment — including businesses, commercial venues, or organizations with
-   economic activity — to help people and improve accessibility for everyone.
-   However, you are STRICTLY PROHIBITED from selling this software/project,
-   sublicensing it, or charging money for installing, deploying, or setting up
-   Guiak (including paid installation services or repackaged paid copies)
-   without an express written agreement from the author.
+4. ECONOMIC ENVIRONMENTS AND PROHIBITION ON SELLING OR COMMERCIAL PACKAGING:
+   a) Permitted: You MAY use, deploy, share, and promote Guiak freely in any
+      environment — including businesses, shops, or commercial venues — to
+      improve accessibility and help everyone. Purchasing physical hardware
+      components (such as ESP32 boards, cables, or enclosures) from third-party
+      suppliers or paying independent building technicians/electricians solely
+      for physical wiring or electrical mounting work (without charging for the
+      Guiak software or a Guiak license) does not violate this license.
+   b) Prohibited without express written agreement from the author:
+      - Selling, sublicensing, or charging fees for the Guiak software,
+        firmware, mobile application, hardware designs, or a minimally modified
+        copy of them as a paid product;
+      - Offering commercial packages or paid services that charge for Guiak
+        itself, for licensing Guiak, or for installing/deploying Guiak as a
+        commercialized service or product.
 
-5. DISCLAIMER OF WARRANTY:
-   THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+5. DISCLAIMER OF WARRANTY AND LIMITATION OF LIABILITY:
+   TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE AND HARDWARE
+   DESIGNS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-   FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. IN NO EVENT SHALL
-   THE AUTHOR (ELOYGM / ELOYGUMO) OR CONTRIBUTORS BE LIABLE FOR ANY CLAIM,
-   DAMAGES, OR OTHER LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION WITH THE
-   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+   FITNESS FOR A PARTICULAR PURPOSE, ACCURACY, AND NON-INFRINGEMENT. TO THE
+   MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE AUTHOR
+   (ELOYGM / ELOYGUMO) OR CONTRIBUTORS BE LIABLE FOR ANY CLAIM, DAMAGES, OR
+   OTHER LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE,
+   HARDWARE DESIGNS, OR THE USE OR INABILITY TO USE THEM. NOTHING IN THIS
+   LICENSE EXCLUDES OR LIMITS LIABILITY THAT CANNOT BE EXCLUDED OR LIMITED
+   UNDER APPLICABLE SPANISH OR EUROPEAN UNION LAW.
 
 -------------------------------------------------------------------------------
-2. ESPAÑOL / CASTELLANO
+2. ESPAÑOL / CASTELLANO (VERSIÓN PREVALENTE)
 -------------------------------------------------------------------------------
-El proyecto Guiak es un sistema de navegacion asistida y accesibilidad para
-personas con discapacidad visual en entornos educativos, publicos y privados.
-AVISO DE ESTADO DE DESARROLLO Y ACCESIBILIDAD: Este proyecto se encuentra en
-desarrollo activo y continuo, y NO esta perfeccionado al 100%. Se trabaja de
-forma constante en su evolucion; la accesibilidad y la experiencia para
-personas con ceguera en la aplicacion movil continuan en proceso de mejora y
-optimizacion.
+El proyecto Guiak es un sistema de código disponible (source-available) de
+navegación asistida en interiores y accesibilidad diseñado para personas con
+discapacidad visual en entornos educativos, públicos y privados.
+
+AVISO DE DESARROLLO Y SEGURIDAD: Este proyecto se encuentra en desarrollo
+activo y continuo, y NO está perfeccionado al 100%. Las funciones de
+accesibilidad y la aplicación móvil para personas ciegas se encuentran en
+mejora constante. Guiak es una ayuda técnica complementaria y NO sustituye a
+los medios primarios de movilidad (como el bastón blanco, perro guía o
+asistencia humana).
 
 Por la presente, se establecen las siguientes condiciones de uso:
 
-1. USO LIBRE PARA CUALQUIER PERSONA (SIN NOTIFICACION NI CREDITOS):
-   Cualquier persona, instituto, centro educativo, organizacion, empresa o
-   desarrollador puede utilizar, instalar, desplegar, compartir, estudiar,
-   probar y adaptar libremente este software y sus esquemas de hardware SIN
-   NECESIDAD DE NOTIFICAR al autor, SIN solicitar autorizacion previa y SIN
-   obligacion de dar creditos ni atribucion.
+1. USO Y DESPLIEGUE LIBRE (SIN NOTIFICACIÓN NI CRÉDITOS PÚBLICOS):
+   Cualquier persona, escuela, instituto, entidad pública, organización,
+   empresa o desarrollador puede utilizar, instalar, desplegar, estudiar,
+   probar y adaptar libremente este software y sus diseños de hardware SIN
+   NECESIDAD DE NOTIFICAR al autor, SIN solicitar autorización previa y SIN
+   obligación de mostrar créditos ni atribución pública en espacios físicos,
+   instalaciones o despliegues locales.
 
-2. MEJORAS VOLUNTARIAS Y ACREDITACION DE COLABORADORES:
+2. REDISTRIBUCIÓN DEL CÓDIGO, FORKS Y PROHIBICIÓN DE PLAGIO:
+   Siempre que redistribuyas públicamente, publiques o hagas un fork del código
+   fuente, binarios compilados o diseños de hardware (sin modificar o
+   adaptados):
+   a) DEBES conservar intactos el aviso de copyright original y este mismo
+      archivo LICENSE en los archivos distribuidos, y cualquier obra derivada o
+      adaptación publicada deberá mantenerse bajo estos mismos términos (no se
+      permite cerrar el código ni cambiar la licencia para eludir estas
+      condiciones).
+   b) Queda ESTRICTAMENTE PROHIBIDO:
+      - Copiar o clonar este repositorio tal cual — o aplicando modificaciones
+        menores, superficiales o triviales (como cambiar nombres, colores,
+        textos o pequeños ajustes) — para publicar, redistribuir, presentar o
+        atribuirse el proyecto (o partes sustanciales del mismo) como obra
+        propia;
+      - Eliminar o falsificar avisos de copyright u ocultar la fuente original
+        en redistribuciones;
+      - Reclamar falsamente la autoría total o parcial del proyecto Guiak.
+
+3. CONTRIBUCIONES DE LA COMUNIDAD Y ACREDITACIÓN A VOLUNTARIOS:
    Cualquier persona puede proponer mejoras, correcciones, avances de
-   accesibilidad o nuevas funciones para el proyecto. Todas las mejoras
-   incorporadas estaran debidamente acreditadas a los voluntarios y
-   colaboradores que las propongan y desarrollen.
+   accesibilidad, traducciones o diseños de hardware. Todas las mejoras
+   aceptadas serán debidamente acreditadas a los voluntarios y colaboradores
+   que las hayan propuesto y desarrollado.
+   Al enviar una contribución (Pull Request, parche, código en issues o diseño)
+   al repositorio de Guiak, el colaborador concede al autor (EloyGM / eloygumo)
+   y al proyecto una licencia perpetua, mundial, no exclusiva, gratuita e
+   irrevocable para usar, modificar, redistribuir y sublicenciar dicha
+   contribución bajo los términos de esta licencia (así como bajo cualquier
+   excepción comercial por escrito concedida conforme al apartado 4),
+   manteniendo siempre su acreditación como colaborador.
 
-3. PROHIBICION DE PLAGIO Y APROPIACION AVARICIOSA:
-   Queda estrictamente prohibido clonar el repositorio y decir que es suyo — ya
-   sea copiando el codigo fuente tal cual o aplicando modificaciones menores,
-   superficiales o triviales (como cambiar nombres, textos, colores o pequenos
-   ajustes) — para publicarlo, redistribuirlo o atribuirse el proyecto entero
-   (o partes sustanciales del mismo) como obra propia. No se permite ningun
-   comportamiento avaricioso ni la apropiacion indebida del trabajo del autor o
-   de los voluntarios.
+4. ENTORNOS ECONÓMICOS Y PROHIBICIÓN DE VENTA O COMERCIALIZACIÓN:
+   a) Permitido: SÍ puedes usar, desplegar, compartir y difundir Guiak
+      libremente en cualquier entorno — incluidos comercios, locales, empresas
+      o entidades con actividad económica — para mejorar la accesibilidad y
+      ayudar a todas las personas. La compra de componentes físicos (como
+      placas ESP32, cables o carcasas) a proveedores terceros o el pago a
+      técnicos/electricistas independientes únicamente por mano de obra física
+      de cableado o montaje eléctrico (sin cobrar por el software Guiak ni por
+      ninguna licencia de Guiak) no incumple esta licencia.
+   b) Prohibido sin acuerdo expreso por escrito del autor:
+      - Vender, sublicenciar o cobrar por el software, firmware, aplicación
+        móvil, diseños de hardware de Guiak o una copia mínimamente modificada
+        de los mismos como producto de pago;
+      - Ofrecer paquetes comerciales o servicios de pago que cobren por Guiak
+        en sí, por licenciar Guiak o por instalar/desplegar Guiak como servicio
+        o producto comercializado.
 
-4. USO EN ENTORNOS ECONOMICOS, DIFUSION Y PROHIBICION DE VENTA O COBRO POR
-   INSTALACION:
-   SI se permite utilizar y difundir este proyecto libremente para ayudar a
-   todas las personas, incluso dentro de negocios, locales o entidades con
-   fines economicos que deseen mejorar su accesibilidad.
-   Sin embargo, queda ESTRICTAMENTE PROHIBIDO vender este software o proyecto,
-   sublicenciarlo, o cobrar dinero por instalarlo, configurarlo o desplegarlo
-   (incluyendo servicios de instalacion de pago o copias empaquetadas para su
-   venta) sin acuerdo expreso por escrito del autor.
-
-5. EXENCION DE GARANTIA:
-   EL SOFTWARE SE ENTREGA 'TAL CUAL', SIN GARANTIA DE NINGUN TIPO, EXPRESA O
-   IMPLICITA, INCLUYENDO PERO SIN LIMITARSE A GARANTIAS DE COMERCIABILIDAD,
-   IDONEIDAD PARA UN PROPOSITO ESPECIFICO O AUSENCIA DE ERRORES. EN NINGUN CASO
-   EL AUTOR (ELOYGM / ELOYGUMO) NI LOS COLABORADORES SERAN RESPONSABLES DE
-   NINGUNA RECLAMACION, DANO O RESPONSABILIDAD DERIVADA DEL USO O LA
-   IMPOSIBILIDAD DE USO DE ESTE SOFTWARE.
+5. EXENCIÓN DE GARANTÍA Y LIMITACIÓN DE RESPONSABILIDAD:
+   EN LA MÁXIMA MEDIDA PERMITIDA POR LA LEY APLICABLE, EL SOFTWARE Y LOS
+   DISEÑOS DE HARDWARE SE ENTREGAN "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO,
+   EXPRESA O IMPLÍCITA, INCLUYENDO PERO SIN LIMITARSE A GARANTÍAS DE
+   COMERCIABILIDAD, IDONEIDAD PARA UN PROPÓSITO ESPECÍFICO, PRECISIÓN O
+   AUSENCIA DE INFRACCIÓN. EN LA MÁXIMA MEDIDA PERMITIDA POR LA LEY APLICABLE,
+   EN NINGÚN CASO EL AUTOR (ELOYGM / ELOYGUMO) NI LOS COLABORADORES SERÁN
+   RESPONSABLES DE NINGUNA RECLAMACIÓN, DAÑO O RESPONSABILIDAD DERIVADA DEL
+   SOFTWARE, LOS DISEÑOS DE HARDWARE O DE SU USO O IMPOSIBILIDAD DE USO. NADA
+   EN ESTA LICENCIA EXCLUYE O LIMITA AQUELLA RESPONSABILIDAD QUE NO PUEDA SER
+   EXCLUIDA O LIMITADA CONFORME A LA LEGISLACIÓN ESPAÑOLA O DE LA UNIÓN
+   EUROPEA APLICABLE.
 
 -------------------------------------------------------------------------------
-3. CATALA
+3. CATALÀ
 -------------------------------------------------------------------------------
-El projecte Guiak es un sistema de navegacio assistida i accessibilitat per a
-persones amb discapacitat visual en entorns educatius, publics i privats.
-AVIS D'ESTAT DE DESENVOLUPAMENT I ACCESSIBILITAT: Aquest projecte es troba en
-desenvolupament actiu i continu, i NO esta perfeccionat al 100%. Es treballa de
-forma constant en la seva evolucio; l'accessibilitat i l'experiencia per a
-persones amb ceguesa a l'aplicacio mobil continuen en proces de millora i
-optimitzacio.
+El projecte Guiak és un sistema de codi disponible (source-available) de
+navegació assistida en interiors i accessibilitat dissenyat per a persones amb
+discapacitat visual en entorns educatius, públics i privats.
 
-Per la present, s'estableixen les condicions d'us seguents:
+AVÍS DE DESENVOLUPAMENT I SEGURETAT: Aquest projecte es troba en desenvolupament
+actiu i continu, i NO està perfeccionat al 100%. Les funcions d'accessibilitat
+i l'aplicació mòbil per a persones cegues es troben en millora constant. Guiak
+és una ajuda tècnica complementària i NO substitueix els mitjans primaris de
+mobilitat (com el bastó blanc, gos pigall o assistència humana).
 
-1. US LLIURE PER A QUALSEVOL PERSONA (SENSE NOTIFICACIO NI CREDITS):
-   Qualsevol persona, institut, centre educatiu, organitzacio, empresa o
-   desenvolupador pot utilitzar, instal·lar, desplegar, compartir, estudiar,
-   provar i adaptar lliurement aquest programari i els seus esquemes de
-   maquinari SENSE NECESSITAT DE NOTIFICAR a l'autor, SENSE sol·licitar
-   autoritzacio previa i SENSE obligacio de donar credits ni atribucio.
+Per la present, s'estableixen les condicions d'ús següents:
 
-2. MILLORES VOLUNTARIES I ACREDITACIO DE COL·LABORADORS:
+1. ÚS I DESPLEGAMENT LLIURE (SENSE NOTIFICACIÓ NI CRÈDITS PÚBLICS):
+   Qualsevol persona, escola, institut, entitat pública, organització, empresa
+   o desenvolupador pot utilitzar, instal·lar, desplegar, estudiar, provar i
+   adaptar lliurement aquest programari i els seus dissenys de maquinari SENSE
+   NECESSITAT DE NOTIFICAR a l'autor, SENSE sol·licitar autorització prèvia i
+   SENSE obligació de mostrar crèdits ni atribució pública en espais físics,
+   instal·lacions o desplegaments locals.
+
+2. REDISTRIBUCIÓ DEL CODI, FORKS I PROHIBICIÓ DE PLAGI:
+   Sempre que redistribueixis públicament, publiquis o facis un fork del codi
+   font, binaris compilats o dissenys de maquinari (sense modificar o
+   adaptats):
+   a) HAS de conservar intactes l'avís de copyright original i aquest mateix
+      fitxer LICENSE en els fitxers distribuïts, i qualsevol obra derivada o
+      adaptació publicada s'haurà de mantenir sota aquests mateixos termes (no
+      es permet tancar el codi ni canviar la llicència per eludir aquestes
+      condicions).
+   b) Queda ESTRICTAMENT PROHIBIT:
+      - Copiar o clonar aquest repositori tal qual — o aplicant modificacions
+        menors, superficials o trivials (com canviar noms, colors, textos o
+        petits ajustos) — per publicar, redistribuir, presentar o atribuir-se
+        el projecte (o parts substancials d'aquest) com a obra pròpia;
+      - Eliminar o falsificar avisos de copyright o ocultar la font original en
+        redistribucions;
+      - Reclamar falsament l'autoria total o parcial del projecte Guiak.
+
+3. CONTRIBUCIONS DE LA COMUNITAT I ACREDITACIÓ A VOLUNTARIS:
    Qualsevol persona pot proposar millores, correccions, avenços
-   d'accessibilitat o noves funcions per al projecte. Totes les millores
-   incorporades estaran degudament acreditades als voluntaris i col·laboradors
-   que les proposin i desenvolupin.
+   d'accessibilitat, traduccions o dissenys de maquinari. Totes les millores
+   acceptades seran degudament acreditades als voluntaris i col·laboradors que
+   les hagin proposat i desenvolupat.
+   En enviar una contribució (Pull Request, pedaç, codi en issues o disseny) al
+   repositori de Guiak, el col·laborador concedeix a l'autor (EloyGM /
+   eloygumo) i al projecte una llicència perpètua, mundial, no exclusiva,
+   gratuïta i irrevocable per usar, modificar, redistribuir i subllicenciar
+   aquesta contribució sota els termes d'aquesta llicència (així com sota
+   qualsevol excepció comercial per escrit concedida d'acord amb l'apartat 4),
+   mantenint sempre la seva acreditació com a col·laborador.
 
-3. PROHIBICIO DE PLAGI I APROPIACIO AVARICIOSA:
-   Queda estrictament prohibit clonar el repositori i dir que es seu — tant si
-   es copia el codi font tal qual com si s'hi apliquen modificacions menors,
-   superficials o trivials (com canviar noms, textos, colors o petits ajustos)
-   — per publicar-lo, redistribuir-lo o atribuir-se el projecte sencer (o parts
-   substancials d'aquest) com a obra propia. No es permet cap comportament
-   avaricios ni l'apropiacio indeguda de la feina de l'autor o dels voluntaris.
+4. ENTORNS ECONÒMICS I PROHIBICIÓ DE VENDA O COMERCIALITZACIÓ:
+   a) Permès: SÍ que pots usar, desplegar, compartir i difondre Guiak
+      lliurement en qualsevol entorn — inclosos comerços, locals, empreses o
+      entitats amb activitat econòmica — per millorar l'accessibilitat i ajudar
+      totes les persones. La compra de components físics (com plaques ESP32,
+      cables o carcasses) a proveïdors tercers o el pagament a
+      tècnics/electricistes independents únicament per mà d'obra física de
+      cablejat o muntatge elèctric (sense cobrar pel programari Guiak ni per
+      cap llicència de Guiak) no incompleix aquesta llicència.
+   b) Prohibit sense acord exprés per escrit de l'autor:
+      - Vendre, subllicenciar o cobrar pel programari, firmware, aplicació
+        mòbil, dissenys de maquinari de Guiak o una còpia mínimament modificada
+        d'aquests com a producte de pagament;
+      - Oferir paquets comercials o serveis de pagament que cobrin per Guiak en
+        si, per llicenciar Guiak o per instal·lar/desplegar Guiak com a servei
+        o producte comercialitzat.
 
-4. US EN ENTORNS ECONOMICS, DIFUSIO I PROHIBICIO DE VENDA O COBRAMENT PER
-   INSTAL·LACIO:
-   SI que es permet utilitzar i difondre aquest projecte lliurement per ajudar
-   totes les persones, fins i tot dins de negocis, locals o entitats amb
-   finalitats economiques que vulguin millorar la seva accessibilitat.
-   Tanmateix, queda ESTRICTAMENT PROHIBIT vendre aquest programari o projecte,
-   subllicenciar-lo, o cobrar diners per instal·lar-lo, configurar-lo o
-   desplegar-lo (incloent-hi serveis d'instal·lacio de pagament o copies
-   empaquetades per vendre) sense acord expres per escrit de l'autor.
-
-5. EXEMPCIO DE GARANTIA:
-   EL PROGRAMARI S'ENTREGA 'TAL COM ES', SENSE GARANTIA DE CAP TIPUS, EXPRESSA O
-   IMPLICITA, INCLOENT PERO NO LIMITAT A GARANTIES DE COMERCIABILITAT,
-   IDONEITAT PER A UN PROPOSIT DETERMINAT O ABSENCIA D'ERRORS. EN CAP CAS
-   L'AUTOR (ELOYGM / ELOYGUMO) NI ELS COL·LABORADORS SERAN RESPONSABLES DE CAP
-   RECLAMACIO, DANY O RESPONSABILITAT DERIVADA DE L'US O LA IMPOSSIBILITAT D'US
-   D'AQUEST PROGRAMARI.
+5. EXEMPCIÓ DE GARANTIA I LIMITACIÓ DE RESPONSABILITAT:
+   EN LA MÀXIMA MESURA PERMESA PER LA LLEI APLICABLE, EL PROGRAMARI I ELS
+   DISSENYS DE MAQUINARI S'ENTREGUEN "TAL COM SÓN", SENSE GARANTIA DE CAP
+   TIPUS, EXPRESSA O IMPLÍCITA, INCLOENT-HI PERÒ SENSE LIMITAR-SE A GARANTIES
+   DE COMERCIABILITAT, IDONEÏTAT PER A UN PROPÒSIT DETERMINAT, PRECISIÓ O
+   ABSÈNCIA D'INFRACCIÓ. EN LA MÀXIMA MESURA PERMESA PER LA LLEI APLICABLE, EN
+   CAP CAS L'AUTOR (ELOYGM / ELOYGUMO) NI ELS COL·LABORADORS SERAN RESPONSABLES
+   DE CAP RECLAMACIÓ, DANY O RESPONSABILITAT DERIVADA DEL PROGRAMARI, ELS
+   DISSENYS DE MAQUINARI O DEL SEU ÚS O IMPOSSIBILITAT D'ÚS. RES EN AQUESTA
+   LLICÈNCIA EXCLOU O LIMITA AQUELLA RESPONSABILITAT QUE NO PUGUI SER EXCLOSA
+   O LIMITADA D'ACORD AMB LA LEGISLACIÓ ESPANYOLA O DE LA UNIÓ EUROPEA
+   APLICABLE.
