@@ -41,15 +41,14 @@ Permission is hereby granted under the following conditions:
    Whenever you publicly redistribute, publish, or fork the source code,
    compiled binaries, or hardware designs (whether unmodified or adapted):
    a) You MUST retain the original copyright notice and this exact LICENSE file
-      intact in the distributed files, and any published derivative or
-      adaptation must remain licensed under these same terms (no closing or
-      relicensing the project to bypass these restrictions).
+      intact in the distributed files, and any published substantial derivative
+      or adaptation of Guiak must remain licensed under these same terms (no
+      closing or relicensing the project to bypass these restrictions).
    b) You are STRICTLY PROHIBITED from:
       - Copying or cloning this repository verbatim — or with minor,
         superficial, or trivial changes (such as renaming, changing colors,
-        text, or small edits) — and publishing, redistributing, submitting, or
-        presenting the project (or substantial portions of it) as your own
-        original work;
+        text, or small edits) — to publish, redistribute, submit, or claim the
+        project (or substantial portions of it) as your own original work;
       - Removing or falsifying copyright notices or concealing the original
         source in redistributions;
       - Falsely claiming total or partial authorship of the Guiak project.
@@ -61,27 +60,30 @@ Permission is hereby granted under the following conditions:
    them.
    By submitting a contribution (Pull Request, patch, issue code, or design) to
    the Guiak repository, the contributor grants the author (EloyGM / eloygumo)
-   and the project a perpetual, worldwide, non-exclusive, royalty-free,
-   irrevocable license to use, modify, redistribute, and sublicense that
-   contribution under these license terms (as well as under any written
-   commercial exception granted under Section 4), while retaining attribution
-   as a contributor.
+   a worldwide, non-exclusive, royalty-free, irrevocable license for the
+   maximum duration permitted by applicable law to use, modify, redistribute,
+   and sublicense that contribution under these license terms (as well as under
+   any written commercial exception granted under Section 4), without prejudice
+   to any inalienable moral rights under applicable law and retaining
+   attribution as a contributor.
 
 4. ECONOMIC ENVIRONMENTS AND PROHIBITION ON SELLING OR COMMERCIAL PACKAGING:
    a) Permitted: You MAY use, deploy, share, and promote Guiak freely in any
       environment — including businesses, shops, or commercial venues — to
       improve accessibility and help everyone. Purchasing physical hardware
       components (such as ESP32 boards, cables, or enclosures) from third-party
-      suppliers or paying independent building technicians/electricians solely
-      for physical wiring or electrical mounting work (without charging for the
-      Guiak software or a Guiak license) does not violate this license.
+      suppliers, or hiring an independent electrician or technician at a
+      center's or user's direct request solely for physical wiring, mounting,
+      and one-off flashing on their own hardware (charging only for general
+      labor/materials and never for the Guiak software or a Guiak license),
+      does not violate this license.
    b) Prohibited without express written agreement from the author:
       - Selling, sublicensing, or charging fees for the Guiak software,
         firmware, mobile application, hardware designs, or a minimally modified
         copy of them as a paid product;
-      - Offering commercial packages or paid services that charge for Guiak
-        itself, for licensing Guiak, or for installing/deploying Guiak as a
-        commercialized service or product.
+      - Marketing or offering commercialized Guiak packages, subscriptions, or
+        paid turnkey Guiak deployment/installation services as a commercial
+        product or business offering.
 
 5. DISCLAIMER OF WARRANTY AND LIMITATION OF LIABILITY:
    TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE AND HARDWARE
@@ -125,9 +127,9 @@ Por la presente, se establecen las siguientes condiciones de uso:
    adaptados):
    a) DEBES conservar intactos el aviso de copyright original y este mismo
       archivo LICENSE en los archivos distribuidos, y cualquier obra derivada o
-      adaptación publicada deberá mantenerse bajo estos mismos términos (no se
-      permite cerrar el código ni cambiar la licencia para eludir estas
-      condiciones).
+      adaptación sustancial publicada de Guiak deberá mantenerse bajo estos
+      mismos términos (no se permite cerrar el código ni cambiar la licencia
+      para eludir estas condiciones).
    b) Queda ESTRICTAMENTE PROHIBIDO:
       - Copiar o clonar este repositorio tal cual — o aplicando modificaciones
         menores, superficiales o triviales (como cambiar nombres, colores,
@@ -145,28 +147,31 @@ Por la presente, se establecen las siguientes condiciones de uso:
    que las hayan propuesto y desarrollado.
    Al enviar una contribución (Pull Request, parche, código en issues o diseño)
    al repositorio de Guiak, el colaborador concede al autor (EloyGM / eloygumo)
-   y al proyecto una licencia perpetua, mundial, no exclusiva, gratuita e
-   irrevocable para usar, modificar, redistribuir y sublicenciar dicha
-   contribución bajo los términos de esta licencia (así como bajo cualquier
-   excepción comercial por escrito concedida conforme al apartado 4),
-   manteniendo siempre su acreditación como colaborador.
+   una licencia mundial, no exclusiva, gratuita e irrevocable por la máxima
+   duración legal permitida para usar, modificar, redistribuir y sublicenciar
+   dicha contribución bajo los términos de esta licencia (así como bajo
+   cualquier excepción comercial por escrito concedida conforme al apartado 4),
+   sin perjuicio de los derechos morales irrenunciables conforme a la ley
+   aplicable y manteniendo siempre su acreditación como colaborador.
 
 4. ENTORNOS ECONÓMICOS Y PROHIBICIÓN DE VENTA O COMERCIALIZACIÓN:
    a) Permitido: SÍ puedes usar, desplegar, compartir y difundir Guiak
       libremente en cualquier entorno — incluidos comercios, locales, empresas
       o entidades con actividad económica — para mejorar la accesibilidad y
       ayudar a todas las personas. La compra de componentes físicos (como
-      placas ESP32, cables o carcasas) a proveedores terceros o el pago a
-      técnicos/electricistas independientes únicamente por mano de obra física
-      de cableado o montaje eléctrico (sin cobrar por el software Guiak ni por
-      ninguna licencia de Guiak) no incumple esta licencia.
+      placas ESP32, cables o carcasas) a proveedores terceros, o la
+      contratación puntual de un electricista o técnico independiente por
+      encargo directo del propio centro o usuario únicamente para el cableado,
+      montaje físico y flasheo inicial en su propio hardware (cobrando solo
+      mano de obra general/materiales y nunca por el software Guiak ni por
+      ninguna licencia de Guiak), no incumple esta licencia.
    b) Prohibido sin acuerdo expreso por escrito del autor:
       - Vender, sublicenciar o cobrar por el software, firmware, aplicación
         móvil, diseños de hardware de Guiak o una copia mínimamente modificada
         de los mismos como producto de pago;
-      - Ofrecer paquetes comerciales o servicios de pago que cobren por Guiak
-        en sí, por licenciar Guiak o por instalar/desplegar Guiak como servicio
-        o producto comercializado.
+      - Comercializar u ofrecer paquetes comerciales de Guiak, suscripciones o
+        servicios comerciales llave en mano de instalación/despliegue de Guiak
+        como producto o actividad de negocio.
 
 5. EXENCIÓN DE GARANTÍA Y LIMITACIÓN DE RESPONSABILIDAD:
    EN LA MÁXIMA MEDIDA PERMITIDA POR LA LEY APLICABLE, EL SOFTWARE Y LOS
@@ -210,9 +215,9 @@ Per la present, s'estableixen les condicions d'ús següents:
    adaptats):
    a) HAS de conservar intactes l'avís de copyright original i aquest mateix
       fitxer LICENSE en els fitxers distribuïts, i qualsevol obra derivada o
-      adaptació publicada s'haurà de mantenir sota aquests mateixos termes (no
-      es permet tancar el codi ni canviar la llicència per eludir aquestes
-      condicions).
+      adaptació substancial publicada de Guiak s'haurà de mantenir sota aquests
+      mateixos termes (no es permet tancar el codi ni canviar la llicència per
+      eludir aquestes condicions).
    b) Queda ESTRICTAMENT PROHIBIT:
       - Copiar o clonar aquest repositori tal qual — o aplicant modificacions
         menors, superficials o trivials (com canviar noms, colors, textos o
@@ -229,28 +234,31 @@ Per la present, s'estableixen les condicions d'ús següents:
    les hagin proposat i desenvolupat.
    En enviar una contribució (Pull Request, pedaç, codi en issues o disseny) al
    repositori de Guiak, el col·laborador concedeix a l'autor (EloyGM /
-   eloygumo) i al projecte una llicència perpètua, mundial, no exclusiva,
-   gratuïta i irrevocable per usar, modificar, redistribuir i subllicenciar
+   eloygumo) una llicència mundial, no exclusiva, gratuïta i irrevocable per la
+   màxima durada legal permesa per usar, modificar, redistribuir i subllicenciar
    aquesta contribució sota els termes d'aquesta llicència (així com sota
    qualsevol excepció comercial per escrit concedida d'acord amb l'apartat 4),
-   mantenint sempre la seva acreditació com a col·laborador.
+   sense perjudici dels drets morals irrenunciables conformement a la llei
+   aplicable i mantenint sempre la seva acreditació com a col·laborador.
 
 4. ENTORNS ECONÒMICS I PROHIBICIÓ DE VENDA O COMERCIALITZACIÓ:
    a) Permès: SÍ que pots usar, desplegar, compartir i difondre Guiak
       lliurement en qualsevol entorn — inclosos comerços, locals, empreses o
       entitats amb activitat econòmica — per millorar l'accessibilitat i ajudar
       totes les persones. La compra de components físics (com plaques ESP32,
-      cables o carcasses) a proveïdors tercers o el pagament a
-      tècnics/electricistes independents únicament per mà d'obra física de
-      cablejat o muntatge elèctric (sense cobrar pel programari Guiak ni per
-      cap llicència de Guiak) no incompleix aquesta llicència.
+      cables o carcasses) a proveïdors tercers, o la contractació puntual d'un
+      electricista o tècnic independent per encàrrec directe del mateix centre
+      o usuari únicament per al cablejat, muntatge físic i flasheig inicial en
+      el seu propi maquinari (cobrant només mà d'obra general/materials i mai
+      pel programari Guiak ni per cap llicència de Guiak), no incompleix
+      aquesta llicència.
    b) Prohibit sense acord exprés per escrit de l'autor:
       - Vendre, subllicenciar o cobrar pel programari, firmware, aplicació
         mòbil, dissenys de maquinari de Guiak o una còpia mínimament modificada
         d'aquests com a producte de pagament;
-      - Oferir paquets comercials o serveis de pagament que cobrin per Guiak en
-        si, per llicenciar Guiak o per instal·lar/desplegar Guiak com a servei
-        o producte comercialitzat.
+      - Comercialitzar o oferir paquets comercials de Guiak, subscripcions o
+        serveis comercials clau en mà d'instal·lació/desplegament de Guiak com
+        a producte o activitat de negoci.
 
 5. EXEMPCIÓ DE GARANTIA I LIMITACIÓ DE RESPONSABILITAT:
    EN LA MÀXIMA MESURA PERMESA PER LA LLEI APLICABLE, EL PROGRAMARI I ELS
